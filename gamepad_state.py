@@ -339,29 +339,39 @@ def _poll_fallback():
     w   = 0
 
     if is_ds5:
-        # ── DualSense (PS5) ──────────────────────────────────────────
-        # 13 boutons + 1 hat pour le D-pad
+        # ── DualSense (PS5) via SDL2/pygame ──────────────────────────
+        # Mapping corrigé d'après comportement réel SDL2 :
+        #   Btn  0 = Croix      Btn  1 = Rond
+        #   Btn  2 = Carré      Btn  3 = Triangle
+        #   Btn  4 = Create     Btn  5 = PS Logo
+        #   Btn  6 = Options    Btn  7 = L3
+        #   Btn  8 = R3         Btn  9 = L1
+        #   Btn 10 = R1         Btn 11..14 = D-Pad ↑↓←→
+        #   Hat  0 = D-Pad (certains drivers — conservé en complément)
         DS5_BUTTON_MAP = {
-            0:  0x1000,  # Cross     → A
-            1:  0x2000,  # Circle    → B
-            2:  0x4000,  # Square    → X
+            0:  0x1000,  # Croix     → A
+            1:  0x2000,  # Rond      → B
+            2:  0x4000,  # Carré     → X
             3:  0x8000,  # Triangle  → Y
-            4:  0x0100,  # L1        → LB
-            5:  0x0200,  # R1        → RB
-            # 6 = L2 digital : ignoré (géré via axe 4)
-            # 7 = R2 digital : ignoré (géré via axe 5)
-            8:  0x0020,  # Share     → Back
-            9:  0x0010,  # Options   → Start
-            10: 0x0400,  # PS        → Guide
-            11: 0x0040,  # L3        → L3
-            12: 0x0080,  # R3        → R3
+            4:  0x0020,  # Create    → Back
+            5:  0x0400,  # PS Logo   → Guide
+            6:  0x0010,  # Options   → Start
+            7:  0x0040,  # L3        → L3
+            8:  0x0080,  # R3        → R3
+            9:  0x0100,  # L1        → LB
+            10: 0x0200,  # R1        → RB
+            11: 0x0001,  # D-Pad ↑
+            12: 0x0002,  # D-Pad ↓
+            13: 0x0004,  # D-Pad ←
+            14: 0x0008,  # D-Pad →
+            # 6=L2 digital, 7=R2 digital ignorés → gérés via axes 4/5
         }
         for idx, mask in DS5_BUTTON_MAP.items():
             if idx < nb and joy.get_button(idx):
                 w |= mask
 
-        # D-pad via hat (DualSense uniquement)
-        if joy.get_numhats() > 0:
+        # D-pad via hat en complément (si les boutons 11-14 absents)
+        if joy.get_numhats() > 0 and not (w & 0x000F):
             hx, hy = joy.get_hat(0)
             if hy ==  1: w |= 0x0001  # up
             if hy == -1: w |= 0x0002  # down
@@ -376,24 +386,26 @@ def _poll_fallback():
             1:  0x2000,  # Circle    → B
             2:  0x4000,  # Square    → X
             3:  0x8000,  # Triangle  → Y
-            4:  0x0020,  # Share     → Back
-            5:  0x0400,  # PS        → Guide
-            6:  0x0010,  # Options   → Start
-            7:  0x0040,  # L3        → L3
-            8:  0x0080,  # R3        → R3
-            9:  0x0100,  # L1        → LB
-            10: 0x0200,  # R1        → RB
-            11: 0x0001,  # D↑        → DUP
-            12: 0x0002,  # D↓        → DDOWN
-            13: 0x0004,  # D←        → DLEFT
-            14: 0x0008,  # D→        → DRIGHT
-            # 15 = Touchpad — pas de correspondance XInput
+            4:  0x0020,  # Share     → Back     ← DS4: Share=4 (pas L1 !)
+            5:  0x0400,  # PS Logo   → Guide    ← DS4: PS=5
+            6:  0x0010,  # Options   → Start    ← DS4: Options=6
+            7:  0x0040,  # L3        → L3       ← DS4: L3=7
+            8:  0x0080,  # R3        → R3       ← DS4: R3=8
+            9:  0x0100,  # L1        → LB       ← DS4: L1=9
+            10: 0x0200,  # R1        → RB       ← DS4: R1=10
+            11: 0x0001,  # D-Pad ↑              ← DS4: D-pad en boutons 11-14
+            12: 0x0002,  # D-Pad ↓
+            13: 0x0004,  # D-Pad ←
+            14: 0x0008,  # D-Pad →
+            15: 0x0000,  # Touchpad  → Ignoré
         }
         for idx, mask in DS4_BUTTON_MAP.items():
             if idx < nb and joy.get_button(idx):
                 w |= mask
 
-        # Certains drivers exposent aussi le D-pad via hat (redondant mais sûr)
+        # Note : sur DS4, le D-pad est en boutons 11-14 (déjà dans le map ci-dessus).
+        # Certains vieux drivers l'exposent aussi via hat(0) — on garde la détection hat
+        # en complément, mais seulement si aucune direction n'est déjà détectée.
         if joy.get_numhats() > 0 and not (w & 0x000F):
             hx, hy = joy.get_hat(0)
             if hy ==  1: w |= 0x0001
