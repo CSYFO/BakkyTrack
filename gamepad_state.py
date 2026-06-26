@@ -284,23 +284,35 @@ def pump():
 
 _fb_joy = None
 _fb_cnt = 0
+_last_joy_scan_time = 0.0
+_JOY_SCAN_INTERVAL = 3.0  # limit pygame joystick scan to once every 3 seconds if not connected
 
 def _get_joy_fb():
-    global _fb_joy, _fb_cnt
+    global _fb_joy, _fb_cnt, _last_joy_scan_time
     if _pg is None:
         return None
-    n = _pg.joystick.get_count()
-    if n == 0:
-        _fb_joy = None
+    
+    now = time.time()
+    # If no joystick is connected, avoid calling get_count() at high frequency (30+ Hz)
+    if _fb_joy is None and (now - _last_joy_scan_time < _JOY_SCAN_INTERVAL):
         return None
-    if _fb_joy is None or n != _fb_cnt:
-        try:
-            j = _pg.joystick.Joystick(0)
-            j.init()
-            _fb_joy = j
-            _fb_cnt = n
-        except Exception:
+    _last_joy_scan_time = now
+
+    try:
+        n = _pg.joystick.get_count()
+        if n == 0:
             _fb_joy = None
+            return None
+        if _fb_joy is None or n != _fb_cnt:
+            try:
+                j = _pg.joystick.Joystick(0)
+                j.init()
+                _fb_joy = j
+                _fb_cnt = n
+            except Exception:
+                _fb_joy = None
+    except Exception:
+        _fb_joy = None
     return _fb_joy
 
 def _norm_trig(v):
@@ -533,7 +545,43 @@ def _get_gamepad_state_raw(user_index=0):
 
     return None
 
+def get_detected_controller_type() -> str:
+    """
+    Retourne 'ps5', 'ps4' ou 'xbox' selon la manette active.
+    """
+    global _active_backend
+    if _active_backend == 0:
+        return "ps5"
+    elif _active_backend == 1:
+        return "xbox"
+    elif _active_backend == 2:
+        joy = _get_joy_fb()
+        if joy:
+            name = joy.get_name().lower()
+            if any(term in name for term in ("dualsense", "ps5")):
+                return "ps5"
+            if any(term in name for term in ("dualshock", "ps4", "playstation", "sony", "wireless controller")):
+                return "ps4"
+        return "xbox"
+    # Si non détecté encore, essayer de scanner les joysticks
+    if _pg is not None:
+        try:
+            n = _pg.joystick.get_count()
+            if n > 0:
+                j = _pg.joystick.Joystick(0)
+                if not j.get_init():
+                    j.init()
+                name = j.get_name().lower()
+                if any(term in name for term in ("dualsense", "ps5")):
+                    return "ps5"
+                if any(term in name for term in ("dualshock", "ps4", "playstation", "sony", "wireless controller")):
+                    return "ps4"
+        except Exception:
+            pass
+    return "xbox"
+
 # ── Diagnostic ───────────────────────────────────────────────────────────────
+
 
 def print_raw_state():
     import time

@@ -196,20 +196,17 @@ class MatchService:
                     if self.my_team is not None:
                         snd = "goal_scored" if tnum == self.my_team else "goal_conceded"
                         self.signals.trigger_sound.emit(snd)
-                    if self.config.get("auto_skip_replay"):
-                        key   = self.config.get("skip_replay_key", "key:space")
-                        delay = float(self.config.get("skip_replay_delay", 0))
-                        self.signals.log_event.emit(
-                            f"[Auto] But ! Skip dans {delay:.1f}s → {_key_display(key)}")
-                        self.signals.press_key_sig.emit(key, delay)
+
                 self._last_scores[tnum] = score
                 self.team_scores[tnum]  = score
-            teams_with_players = {p.get("TeamNum") for p in players}
-            if 0 in teams_with_players and 1 in teams_with_players:
+            match_guid = inner.get("MatchGuid", "")
+            if match_guid:
                 if not self._had_opponent:
                     self._had_opponent = True
                     if self._match_started:
                         self.signals.game_phase_changed.emit("ingame")
+            else:
+                self._had_opponent = False
             if self.my_team is None:
                 platform    = self.config.get("platform", "epic").lower()
                 _PLAT_PREFIX = {
@@ -282,9 +279,6 @@ class MatchService:
                             self.signals.player_detected_with_id.emit(
                                 self.detected_player_name, self.my_team, self.detected_player_primary_id)
 
-        elif event == "GoalScored":
-            pass
-
         elif event == "MatchCreated":
             if (not self._match_result_saved and self._match_started
                     and self._had_opponent):
@@ -340,6 +334,10 @@ class MatchService:
             self.signals.trigger_sound.emit("crossbar")
 
         elif event == "MatchEnded":
+            match_guid = inner.get("MatchGuid", "")
+            if not match_guid:
+                return  # Pas une vraie game online/LAN
+                
             winner = inner.get("WinnerTeamNum")
             my     = self.my_team
             if my is None:

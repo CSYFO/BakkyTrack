@@ -41,19 +41,19 @@ class UpdaterService:
             # Comparaison de version simplifiée
             if self._is_newer(latest_tag, self._current_version):
                 assets = data.get("assets", [])
-                exe_asset = None
+                setup_asset = None
                 for asset in assets:
-                    if asset.get("name", "").endswith(".exe"):
-                        exe_asset = asset
+                    if asset.get("name", "").lower().startswith("setup_"):
+                        setup_asset = asset
                         break
                 
-                if exe_asset:
-                    download_url = exe_asset.get("browser_download_url")
+                if setup_asset:
+                    download_url = setup_asset.get("browser_download_url")
                     notes = data.get("body", "Nouvelle version disponible !")
                     self.signals.log_event.emit(f"[Updater] Nouvelle version {latest_tag} trouvée.")
                     self.signals.update_available.emit(latest_tag, notes, download_url)
                 else:
-                    self.signals.log_event.emit(f"[Updater] Version {latest_tag} trouvée mais aucun .exe dans les assets.")
+                    self.signals.log_event.emit(f"[Updater] Version {latest_tag} trouvée mais aucun setup dans les assets.")
             else:
                 self.signals.log_event.emit("[Updater] L'application est à jour.")
 
@@ -91,7 +91,7 @@ class UpdaterService:
             # On le met dans %LOCALAPPDATA%/BakkyTrack/update/
             update_dir = os.path.join(os.environ.get('LOCALAPPDATA', BASE_DIR), "BakkyTrack", "update")
             os.makedirs(update_dir, exist_ok=True)
-            dest_path = os.path.join(update_dir, "BakkyTrack_update.exe")
+            dest_path = os.path.join(update_dir, "BakkyTrack_setup.exe")
 
             with urllib.request.urlopen(req, timeout=15, context=ctx) as resp:
                 total_size = int(resp.getheader('Content-Length', 0))
@@ -118,52 +118,20 @@ class UpdaterService:
 
     def apply_update_and_restart(self, new_exe_path):
         """
-        Génère un script batch pour remplacer l'exécutable courant par le nouveau,
-        puis lance ce script et quitte l'application.
+        Lance le setup Inno Setup en mode silencieux pour installer la mise a jour,
+        puis quitte l'application. Inno Setup gere seul la fermeture et le relancement.
         """
-        if not sys.platform == "win32" or getattr(sys, 'frozen', False) is False:
-            self.signals.log_event.emit("[Updater] L'application n'est pas un exécutable packagé. Mise à jour automatique annulée.")
-            return
-
-        current_exe = sys.executable
-        bat_path = os.path.join(os.environ.get('LOCALAPPDATA', BASE_DIR), "BakkyTrack", "update_script.bat")
-
-        bat_content = f"""@echo off
-echo Mise a jour de BakkyTrack en cours...
-echo Veuillez patienter...
-ping 127.0.0.1 -n 3 > nul
-
-:: Essayer de supprimer l'ancien fichier
-:loop
-del /Q "{current_exe}"
-if exist "{current_exe}" (
-    ping 127.0.0.1 -n 2 > nul
-    goto loop
-)
-
-:: Copier le nouveau
-copy /Y "{new_exe_path}" "{current_exe}"
-
-:: Lancer le nouveau
-start "" "{current_exe}"
-
-:: Supprimer le fichier de telechargement
-del /Q "{new_exe_path}"
-
-:: Supprimer ce script lui-meme
-del "%~f0"
-"""
         try:
-            with open(bat_path, "w", encoding="utf-8") as f:
-                f.write(bat_content)
-            
-            self.signals.log_event.emit("[Updater] Lancement du script de mise à jour...")
-            # Lancer le .bat en mode détaché (creationflags=0x08000000 = CREATE_NO_WINDOW)
-            subprocess.Popen([bat_path], creationflags=subprocess.CREATE_NO_WINDOW)
-            
-            # Quitter l'application
+            self.signals.log_event.emit(f"[Updater] Lancement du setup : {new_exe_path}")
+            subprocess.Popen(
+                [new_exe_path],
+                creationflags=subprocess.DETACHED_PROCESS | subprocess.CREATE_NEW_PROCESS_GROUP
+            )
+
+            # Quitter l'application pour laisser le setup remplacer les fichiers
             import PyQt6.QtWidgets
-            PyQt6.QtWidgets.QApplication.quit()
+            import PyQt6.QtCore
+            PyQt6.QtCore.QTimer.singleShot(500, PyQt6.QtWidgets.QApplication.instance().quit)
         except Exception as e:
             self.signals.log_event.emit(f"[Updater] Erreur lors de l'application de la maj : {e}")
             self.signals.update_error.emit(f"Erreur d'installation : {e}")

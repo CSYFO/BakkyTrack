@@ -15,7 +15,7 @@ _PLAT_TO_SLUG = {
     "PS4": "psn", "XboxOne": "xbl", "Switch": "switch",
 }
 
-_INGAME_CACHE_TTL = 120  # cache rafraîchi toutes les 2 min au lieu de 5
+_INGAME_CACHE_TTL = 86400  # Cache de session long (1 jour), géré/vidé par événement de match
 _ingame_fetch_lock = threading.Lock()
 _ingame_fetch_last = 0.0
 _INGAME_FETCH_GAP  = 0.0  # plus de gap forcé — parallélisation via ThreadPool
@@ -23,7 +23,7 @@ _INGAME_POOL_SIZE  = 6
 _ingame_executor   = ThreadPoolExecutor(max_workers=_INGAME_POOL_SIZE)
 
 
-def _fetch_player_for_ingame(primary_id: str, display_name: str, cache: dict, smurf_enabled: bool = True):
+def _fetch_player_for_ingame(primary_id: str, display_name: str, cache: dict, smurf_enabled: bool = True, signals = None):
     global _ingame_fetch_last
     parts = primary_id.split("|")
     if len(parts) < 2:
@@ -102,6 +102,8 @@ def _fetch_player_for_ingame(primary_id: str, display_name: str, cache: dict, sm
                         is_smurf = True
                 
             cache[primary_id] = {"status": "ok", "playlists": playlists, "wins": total_wins, "is_smurf": is_smurf, "timestamp": time.time()}
+            if signals:
+                signals.mmr_updated.emit()
             return
         except urllib.error.HTTPError as e:
             if e.code == 429 and attempt < _MAX_ATTEMPTS:
@@ -112,6 +114,8 @@ def _fetch_player_for_ingame(primary_id: str, display_name: str, cache: dict, sm
                 "status": "error", "http_code": e.code,
                 "playlists": old.get("playlists", {}), "timestamp": time.time(),
             }
+            if signals:
+                signals.mmr_updated.emit()
             return
         except Exception:
             if attempt < _MAX_ATTEMPTS:
@@ -122,6 +126,8 @@ def _fetch_player_for_ingame(primary_id: str, display_name: str, cache: dict, sm
                 "status": "error", "http_code": 0,
                 "playlists": old.get("playlists", {}), "timestamp": time.time(),
             }
+            if signals:
+                signals.mmr_updated.emit()
 
 
 class SoundService:
@@ -130,6 +136,12 @@ class SoundService:
         self.signals = signals
         self._ingame_stats_cache: dict = {}
         self._saved_system_vol = None
+
+    def clear_opponents_cache(self, my_pid):
+        my_entry = self._ingame_stats_cache.get(my_pid)
+        self._ingame_stats_cache.clear()
+        if my_pid and my_entry:
+            self._ingame_stats_cache[my_pid] = my_entry
 
     def play_sound(self, file_str):
         if not PYGAME_AVAILABLE or not file_str:
@@ -193,7 +205,8 @@ class SoundService:
                 _ingame_executor.submit(
                     _fetch_player_for_ingame,
                     pid, name, self._ingame_stats_cache,
-                    self.config.get("smurf_detection_enabled", True)
+                    self.config.get("smurf_detection_enabled", True),
+                    self.signals
                 )
             )
         # On ne bloque pas — les résultats arrivent de manière asynchrone
