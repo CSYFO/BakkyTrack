@@ -1,5 +1,5 @@
 #define MyAppName "BakkyTrack"
-#define MyAppVersion "2.5.7"
+#define MyAppVersion "2.5.8"
 #ifndef MyBuildDir
   #define MyBuildDir "dist\BakkyTrack"
 #endif

@@ -2,6 +2,12 @@
 
 All notable changes to BakkyTrack are documented in this file.
 
+## [2.5.8] — 2026-10-13
+
+- Départ d'un match sans gagnant confirmé par le jeu : le score au moment du départ décide. Mené = victoire, derrière = défaite, égalité = rien n'est compté.
+- Un gagnant confirmé par le jeu (fin de match ou état final) reste prioritaire sur le score.
+- Le journal indique clairement les départs qui ne donnent aucun résultat.
+
 ## [2.5.7] — 2026-10-06
 
 - Le gagnant confirmé par la StatsAPI prime sur le score, y compris lors d'un forfait. Quitter ou détruire un match ne crée plus de victoire/défaite à partir du score seul.

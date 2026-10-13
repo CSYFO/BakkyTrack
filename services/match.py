@@ -339,8 +339,8 @@ class MatchService:
                 return
             if not self._match_result_saved and self._match_started:
                 self.signals.log_event.emit(
-                    "Départ sans gagnant confirmé — résultat indéterminé"
-                    " (aucune déduction à partir du score)")
+                    "Départ sans résultat — match non démarré, égalité"
+                    " ou gagnant non identifiable")
             self.my_team              = None
             self._last_known_my_team  = None
             self._prev_tgt_stats      = {}

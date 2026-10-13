@@ -140,8 +140,26 @@ class MatchResultTracker:
             if winner is not None:
                 context.winner = winner
                 context.result_source = "MatchEnded"
+        elif event == "MatchDestroyed":
+            # Départ sans gagnant confirmé : le score au moment du départ décide.
+            # Si le jeu a signalé un gagnant sans le nommer, on ne devine pas.
+            if context.winner is None and not context.game.get("bHasWinner"):
+                winner = self._score_winner(context)
+                if winner is not None:
+                    context.winner = winner
+                    context.result_source = "score au départ"
 
         return self._complete(context)
+
+    @staticmethod
+    def _score_winner(context):
+        scores = {team_number(t.get("TeamNum")): t.get("Score")
+                  for t in context.game.get("Teams", [])
+                  if isinstance(t, dict) and team_number(t.get("TeamNum")) is not None}
+        mine, theirs = scores.get(context.my_team), scores.get(1 - context.my_team)
+        if type(mine) is not int or type(theirs) is not int or mine == theirs:
+            return None
+        return context.my_team if mine > theirs else 1 - context.my_team
 
     def _complete(self, context):
         if (context.emitted or context.guid in self._completed_guids or

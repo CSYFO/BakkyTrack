@@ -91,10 +91,19 @@ class ResultTrackerTests(unittest.TestCase):
                 self.assertIsNone(self.finish(value))
         self.assertEqual(self.finish(0)["result"], "win")
 
-    def test_departure_while_leading_does_not_invent_a_win(self):
+    def test_departure_while_leading_counts_score_at_departure(self):
         self.live(snapshot(scores=(4, 0)))
-        self.assertIsNone(self.tracker.observe("MatchDestroyed", {"MatchGuid": "match-a"}))
+        report = self.tracker.observe("MatchDestroyed", {"MatchGuid": "match-a"})
+        self.assertEqual((report["result"], report["result_source"]), ("win", "score au départ"))
         self.assertIsNone(self.tracker.observe("MatchCreated", {"MatchGuid": "match-b"}))
+
+    def test_departure_while_behind_counts_loss(self):
+        self.live(snapshot(scores=(1, 3)))
+        self.assertEqual(self.tracker.observe("MatchDestroyed", {"MatchGuid": "match-a"})["result"], "loss")
+
+    def test_departure_tie_is_not_counted(self):
+        self.live(snapshot(scores=(2, 2)))
+        self.assertIsNone(self.tracker.observe("MatchDestroyed", {"MatchGuid": "match-a"}))
 
     def test_winner_snapshot_recovers_missing_match_ended(self):
         self.live()
@@ -115,12 +124,14 @@ class ResultTrackerTests(unittest.TestCase):
         self.live(data)
         self.assertIsNone(self.tracker.observe("MatchDestroyed", {"MatchGuid": "match-a"}))
 
-    def test_late_end_after_departure_retains_players_and_blue_team_zero(self):
+    def test_late_end_after_departure_keeps_departure_result_and_players(self):
         self.live(snapshot(scores=(5, 2)))
-        self.tracker.observe("MatchDestroyed", {"MatchGuid": "match-a"})
-        report = self.finish(1)
-        self.assertEqual((report["my_team"], report["my_score"], report["opp_score"]), (0, 5, 2))
+        report = self.tracker.observe("MatchDestroyed", {"MatchGuid": "match-a"})
+        self.assertEqual((report["result"], report["my_team"], report["my_score"], report["opp_score"]),
+                         ("win", 0, 5, 2))
         self.assertEqual(report["players"][0]["Name"], "Me")
+        # Le résultat déjà compté au départ n'est pas recompté par la fin tardive.
+        self.assertIsNone(self.finish(1))
 
     def test_late_old_end_cannot_borrow_new_team_or_score(self):
         self.live(snapshot(scores=(5, 2)))
