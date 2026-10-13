@@ -2,9 +2,26 @@
 
 **BakkyTrack** est une suite d'outils et d'automatisation ultra-complète conçue en Python (PyQt6) pour Rocket League sous Windows. Conçu à la fois pour les compétiteurs acharnés et les streamers, il apporte des fonctionnalités avancées dignes de BakkesMod sans compromettre les performances de votre PC.
 
+L'interface propose un thème clair et un thème sombre, sélectionnables dans la barre de titre. Les nouvelles installations démarrent en thème clair.
+
 ---
 
 ## ✨ Fonctionnalités Majeures
+
+### Détection de comptes développeur dans une partie
+
+Dans **Paramètres → Détection développeur**, ajoute un identifiant de compte
+développeur vérifié par ligne, par exemple `Epic|identifiant|0 ; nom`.
+Dans l'overlay joueurs (**F7**), un clic droit sur un joueur copie son
+`PrimaryId`. Vérifie l'identité du compte avant de l'ajouter : un pseudo seul
+ne suffit pas. Quand un compte enregistré rejoint ta partie, BakkyTrack affiche
+`DEV CONNU` près de son nom et joue une alerte une seule fois. Le son est
+personnalisable dans **Paramètres → Sons** ; sans fichier, l'alerte Windows
+est utilisée.
+
+La Stats API locale ne donne ni le titre « Developer » ni la présence globale
+des comptes. « Statut en ligne inconnu » signifie donc qu'un compte n'est pas
+dans ta partie actuelle, pas qu'il est déconnecté.
 
 ### 🎮 1. L'Overlay de Scoreboard en Jeu (Touche TAB)
 * **MMR en direct** : Affiche directement le MMR actuel de chaque joueur à côté de son nom sur le tableau des scores natif du jeu (lorsque vous maintenez la touche `TAB`).
@@ -27,6 +44,9 @@
   - **HUD** : Style tactique militaire (effet CRT avec lignes de balayage CRT vertes).
   - **Vivid** : Blocs de couleurs modernes et ultra-saturés.
   - **Compact** : Une ligne défilante sobre et fluide.
+  - **Harmony** : Carte claire avec rang, MMR, victoires, défaites et win rate.
+  - **Focus** : Bandeau sombre compact pour un coin de l'écran.
+  - **Orbit** : Cadran circulaire avec anneau de win rate.
 * **Overlay Manette** : Affichez les pressions de touches de votre manette en temps réel (Xbox / PlayStation) avec styles transparent ou avec fond. Parfait pour les streams ou l'entraînement.
 * **Overlay Vitesse Balle** : Affiche en temps réel la vitesse exacte de la balle en km/h à l'écran lors de vos entraînements ou matchs.
 * **Sauvegarde de Position** : Tous les overlays se souviennent précisément de leur position sur l'écran au redémarrage de l'application !
@@ -52,6 +72,7 @@ BakkyTrack intègre un micro-serveur HTTP sur le port **8000** qui tourne en arr
 
 ### 💾 7. Historique Local SQLite
 * Enregistre chaque match dans une base de données locale sécurisée (`SQLite`) pour conserver un suivi fiable de toutes vos sessions de jeu.
+* Les cinq derniers matchs apparaissent dans **Statistiques → Matchs récents** avec le score et la variation de MMR. Le bouton **Exporter CSV** sauvegarde tout l'historique, lisible dans Excel ou LibreOffice.
 
 ---
 

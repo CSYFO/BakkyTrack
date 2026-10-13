@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <link rel="stylesheet" href="style.css">
+  <style>
+    body, html {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: transparent !important;
+    }
+    .custom.controller {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 79.2vw;
+    }
+  </style>
+</head>
+<body>
+  <div id="controller" class="custom controller disconnected">
+    <div class="touchpad"></div>
+    <div class="quadrant p0"></div>
+    <div class="meta"></div>
+    <div class="arrows">
+      <div class="back"></div>
+      <div class="start"></div>
+    </div>
+    <div class="bumpers">
+      <div class="bumper left"></div>
+      <div class="bumper right"></div>
+    </div>
+    <div class="triggers">
+      <div class="trigger left"></div>
+      <div class="trigger right"></div>
+    </div>
+    <div class="dpad">
+      <div class="face up"></div>
+      <div class="face down"></div>
+      <div class="face left"></div>
+      <div class="face right"></div>
+    </div>
+    <div class="abxy">
+      <div class="button y"></div>
+      <div class="button b"></div>
+      <div class="button a"></div>
+      <div class="button x"></div>
+    </div>
+    <div class="sticks">
+      <div class="stick left"></div>
+      <div class="stick right"></div>
+    </div>
+  </div>
+
+  <script>
+    const controller = document.getElementById('controller');
+    const touchpad = controller.querySelector('.touchpad');
+    const meta = controller.querySelector('.meta');
+    const back = controller.querySelector('.back');
+    const start = controller.querySelector('.start');
+    const bumperL = controller.querySelector('.bumper.left');
+    const bumperR = controller.querySelector('.bumper.right');
+    const triggerL = controller.querySelector('.trigger.left');
+    const triggerR = controller.querySelector('.trigger.right');
+    const dpadUp = controller.querySelector('.face.up');
+    const dpadDown = controller.querySelector('.face.down');
+    const dpadLeft = controller.querySelector('.face.left');
+    const dpadRight = controller.querySelector('.face.right');
+    const btnA = controller.querySelector('.button.a');
+    const btnB = controller.querySelector('.button.b');
+    const btnX = controller.querySelector('.button.x');
+    const btnY = controller.querySelector('.button.y');
+    const stickL = controller.querySelector('.stick.left');
+    const stickR = controller.querySelector('.stick.right');
+
+    function updateState(state) {
+      if (!state) {
+        controller.classList.add('disconnected');
+        return;
+      }
+      controller.classList.remove('disconnected');
+
+      // Buttons (bitmask)
+      const wButtons = state.wButtons;
+      
+      // Face buttons
+      togglePressed(btnA, wButtons & 0x1000); // A
+      togglePressed(btnB, wButtons & 0x2000); // B
+      togglePressed(btnX, wButtons & 0x4000); // X
+      togglePressed(btnY, wButtons & 0x8000); // Y
+
+      // Bumpers
+      togglePressed(bumperL, wButtons & 0x0100); // LB
+      togglePressed(bumperR, wButtons & 0x0200); // RB
+
+      // Systems
+      togglePressed(back, wButtons & 0x0020);  // Back / Share
+      togglePressed(start, wButtons & 0x0010); // Start / Options
+      togglePressed(meta, wButtons & 0x0400);  // PS Button
+      
+      // D-Pad
+      togglePressed(dpadUp, wButtons & 0x0001);
+      togglePressed(dpadDown, wButtons & 0x0002);
+      togglePressed(dpadLeft, wButtons & 0x0004);
+      togglePressed(dpadRight, wButtons & 0x0008);
+
+      // Triggers (0..255)
+      const ltVal = state.bLeftTrigger / 255.0;
+      const rtVal = state.bRightTrigger / 255.0;
+      triggerL.style.opacity = ltVal;
+      triggerR.style.opacity = rtVal;
+
+      // Sticks (-32768..32767)
+      // Max displacement in CSS is approx 2vw to 3vw.
+      // Let's compute shift: dx, dy from -1.0 to 1.0
+      const lx = state.sThumbLX / 32768.0;
+      const ly = -state.sThumbLY / 32768.0; // Invert Y for screen coordinates
+      const rx = state.sThumbRX / 32768.0;
+      const ry = -state.sThumbRY / 32768.0;
+
+      const maxShift = 2.0; // vw
+      stickL.style.transform = `translate(${lx * maxShift}vw, ${ly * maxShift}vw)`;
+      stickR.style.transform = `translate(${rx * maxShift}vw, ${ry * maxShift}vw)`;
+      
+      // Sticks press (click)
+      togglePressed(stickL, wButtons & 0x0040); // L3
+      togglePressed(stickR, wButtons & 0x0080); // R3
+    }
+
+    function togglePressed(el, pressed) {
+      if (pressed) {
+        el.classList.add('pressed');
+      } else {
+        el.classList.remove('pressed');
+      }
+    }
+  </script>
+</body>
+</html>

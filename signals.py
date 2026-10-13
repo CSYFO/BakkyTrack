@@ -7,6 +7,10 @@ class AppSignals(QObject):
     mmr_updated = pyqtSignal()
     mmr_error = pyqtSignal(str)
     match_result = pyqtSignal(str)  # 'win', 'loss', 'reset', '__auto__win', ...
+    match_completed = pyqtSignal(dict)  # résultat et snapshot avant destruction du match
+    own_mmr_fetched = pyqtSignal(dict)  # vrai rafraîchissement du compte, hors peak/joueurs
+    history_updated = pyqtSignal(object, str)  # lignes, erreur éventuelle
+    encounters_updated = pyqtSignal()
     player_detected = pyqtSignal(str, int)  # (name, team)
     player_detected_with_id = pyqtSignal(str, int, str)  # (name, team, primary_id)   <-- NOUVEAU
     players_updated = pyqtSignal(list)
@@ -14,6 +18,9 @@ class AppSignals(QObject):
     game_phase_changed = pyqtSignal(str)  # 'lobby', 'ingame'
     trigger_sound = pyqtSignal(str)      # 'goal_scored', 'demo_me', ...
     press_key_sig = pyqtSignal(str, float)  # (key_name, delay)
+    toggle_players_overlay = pyqtSignal()
+    overlay_hold_changed = pyqtSignal(bool)
+    api_restart_required = pyqtSignal()
     
     # Signaux Updater
     update_available = pyqtSignal(str, str, str)  # (version, release_notes, download_url)

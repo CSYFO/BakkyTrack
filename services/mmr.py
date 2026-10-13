@@ -1,6 +1,7 @@
 """services/mmr.py — MMRService : tracker.gg + fallback RLAPI (singleton RLAPI)."""
 import os, time, json, threading, urllib.parse, urllib.request, urllib.error
-from config import BASE_DIR, SSL_CTX, PLAYLIST_NAMES, RANKS, TRACKER_HEADERS, PLATFORM_SLUGS
+from copy import deepcopy
+from config import BASE_DIR, SSL_CTX, PLAYLIST_NAMES, PLAYLIST_ID_TO_KEY, RANKS, TRACKER_HEADERS, PLATFORM_SLUGS
 from signals import AppSignals
 from services.mmr_fetcher_rlapi import RLAPIMmrFetcher
 
@@ -13,7 +14,7 @@ class MMRService:
     _PEAK_FETCH_INTERVAL = 300
 
     _RANKS = RANKS
-    _PLAYLIST_IDS = {10: "1v1", 11: "2v2", 13: "3v3"}
+    _PLAYLIST_IDS = PLAYLIST_ID_TO_KEY
     _PLATFORM_SLUG = PLATFORM_SLUGS
 
     def __init__(self, config, signals: AppSignals):
@@ -26,9 +27,11 @@ class MMRService:
             for k in PLAYLIST_NAMES
         }
         self._load_cache()
-        self.detected_primary_id = None
-        self._last_player_name = ""
-        self._last_player_primary_id = ""
+        # Compte reconnu lors d'une session précédente : évite d'attendre une
+        # nouvelle détection en jeu pour afficher le MMR au démarrage.
+        self.detected_primary_id = self.config.get("last_detected_primary_id") or None
+        self._last_player_name = self.config.get("last_detected_name", "") or ""
+        self._last_player_primary_id = self.config.get("last_detected_primary_id", "") or ""
         self._fetch_lock = threading.Lock()
         self._peak_fetch_lock = threading.Lock()
         self._peak_refresh_timer = None
@@ -43,6 +46,42 @@ class MMRService:
         if primary_id:
             self._last_player_primary_id = primary_id
         self.signals.log_event.emit(f"[MMR] ID détecté en jeu: {primary_id}")
+        self._remember_account(name, primary_id)
+
+    def _remember_account(self, name, primary_id):
+        """Retient le compte reconnu pour les prochains lancements.
+
+        N'écrit que si la valeur change : ce signal est émis à chaque partie."""
+        changed = False
+        if name and self.config.get("last_detected_name") != name:
+            self.config["last_detected_name"] = name
+            changed = True
+        if primary_id and self.config.get("last_detected_primary_id") != primary_id:
+            self.config["last_detected_primary_id"] = primary_id
+            changed = True
+        if changed:
+            self.config.save()
+            self.signals.log_event.emit(f"[MMR] Compte mémorisé : {name}")
+
+    def forget_account(self):
+        """Oublie le compte mémorisé (bouton « Changer de compte »).
+
+        Efface aussi le pseudo saisi à la main et les MMR en cache, sans quoi
+        l'ancien compte resterait affiché jusqu'au prochain match."""
+        self.config["last_detected_name"] = ""
+        self.config["last_detected_primary_id"] = ""
+        self.config["username"] = ""
+        self.config.save()
+        self.detected_primary_id = None
+        self._last_player_name = ""
+        self._last_player_primary_id = ""
+        self._first_peak_fetch_done = False
+        for d in self.all_mmr.values():
+            d.update({"mmr": None, "mmr_start": None, "mmr_change": 0,
+                      "rank": "", "tier_id": 0, "div_id": 0, "peak_mmr": None})
+        self._save_cache()
+        self.signals.mmr_updated.emit()
+        self.signals.log_event.emit("[MMR] Compte oublié — rejoins une partie pour en détecter un nouveau.")
 
     def _tier_id(self, rank_name: str) -> int:
         try: return self._RANKS.index(rank_name)
@@ -94,56 +133,69 @@ class MMRService:
     _last_tracker_fetch_time = 0.0
 
     def fetch_async(self, player_name="", player_primary_id="", force=False):
-        # Éviter les appels concurrents
+        preferred = self.config.get("mmr_source", "rlapi")
+
+        if player_name:
+            self._last_player_name = player_name
+        if player_primary_id:
+            self._last_player_primary_id = player_primary_id
+
+        # Détecter si on a un nom d'utilisateur valide pour récupérer le Peak
+        platform = self.config["platform"].lower()
+        slug = self._PLATFORM_SLUG.get(platform, "epic")
+        username = ""
+        eff_id = player_primary_id or self.detected_primary_id or self._last_player_primary_id or ""
+        if slug == "steam":
+            if eff_id.startswith("Steam|"):
+                parts = eff_id.split("|")
+                username = parts[1] if len(parts) >= 2 else ""
+        if not username:
+            username = self.config["username"] or player_name or self._last_player_name or ""
+
+        if username and not self._first_peak_fetch_done:
+            self.fetch_peak_async(username, eff_id, force=True)
+            self._first_peak_fetch_done = True
+
+        if preferred != "rlapi":
+            # Cooldown uniquement pour tracker.gg (évite les rate limits)
+            now = time.time()
+            if not force:
+                elapsed = now - MMRService._last_tracker_fetch_time
+                remaining = self._TRACKER_COOLDOWN_S - elapsed
+                if remaining > 0:
+                    mins = int(remaining // 60)
+                    secs = int(remaining % 60)
+                    self.signals.log_event.emit(
+                        f"[MMR] Cooldown tracker.gg — prochain fetch dans {mins}m{secs:02d}s")
+                    return
+            MMRService._last_tracker_fetch_time = now
+
+        threading.Thread(target=self._fetch_worker,
+                         args=(preferred, player_name, player_primary_id, force),
+                         daemon=True).start()
+
+    def _fetch_worker(self, preferred, player_name, player_primary_id, force):
+        # Le verrou est tenu pendant TOUT le fetch (et pas seulement pendant le
+        # lancement du thread) : deux fetchs ne peuvent plus tourner en parallèle.
         if not self._fetch_lock.acquire(blocking=False):
             self.signals.log_event.emit("[MMR] Fetch déjà en cours, ignoré.")
             return
         try:
-            preferred = self.config.get("mmr_source", "rlapi")
-
-            if player_name:
-                self._last_player_name = player_name
-            if player_primary_id:
-                self._last_player_primary_id = player_primary_id
-
-            # Détecter si on a un nom d'utilisateur valide pour récupérer le Peak
-            platform = self.config["platform"].lower()
-            slug = self._PLATFORM_SLUG.get(platform, "epic")
-            username = ""
-            eff_id = player_primary_id or self.detected_primary_id or self._last_player_primary_id or ""
-            if slug == "steam":
-                if eff_id.startswith("Steam|"):
-                    parts = eff_id.split("|")
-                    username = parts[1] if len(parts) >= 2 else ""
-            if not username:
-                username = self.config["username"] or player_name or self._last_player_name or ""
-
-            if username and not self._first_peak_fetch_done:
-                self.fetch_peak_async(username, eff_id, force=True)
-                self._first_peak_fetch_done = True
-
-            if preferred != "rlapi":
-                # Cooldown uniquement pour tracker.gg (évite les rate limits)
-                now = time.time()
-                if not force:
-                    elapsed = now - MMRService._last_tracker_fetch_time
-                    remaining = self._TRACKER_COOLDOWN_S - elapsed
-                    if remaining > 0:
-                        mins = int(remaining // 60)
-                        secs = int(remaining % 60)
-                        self.signals.log_event.emit(
-                            f"[MMR] Cooldown tracker.gg — prochain fetch dans {mins}m{secs:02d}s")
-                        return
-                MMRService._last_tracker_fetch_time = now
-
+            fetch_started_at = time.time()
             if preferred == "rlapi":
-                threading.Thread(target=self._fetch_with_rlapi,
-                                 args=(player_name, player_primary_id, force),
-                                 daemon=True).start()
+                fetched = self._fetch_with_rlapi(player_name, player_primary_id, force)
             else:
-                threading.Thread(target=self._fetch_tracker,
-                                 args=(player_name, player_primary_id),
-                                 daemon=True).start()
+                fetched = self._fetch_tracker(player_name, player_primary_id)
+            # Seuls les rangs fraîchement récupérés peuvent servir à confirmer
+            # une fin de match : les peaks et l'affichage du cache n'en sont pas.
+            if fetched is not None:
+                fetched_primary_id, fetched_playlists = fetched
+                self.signals.own_mmr_fetched.emit({
+                    "playlists": deepcopy(fetched_playlists),
+                    "fetch_started_at": fetch_started_at,
+                    "fetched_at": time.time(),
+                    "primary_id": fetched_primary_id,
+                })
         finally:
             self._fetch_lock.release()
 
@@ -219,7 +271,7 @@ class MMRService:
                     if seg.get("type") != "peak-rating":
                         continue
                     pid_val = seg.get("attributes", {}).get("playlistId")
-                    pl_key = self._PLAYLIST_IDS.get(pid_val)
+                    pl_key = self._PLAYLIST_IDS.get(int(pid_val)) if pid_val is not None else None
                     peak_val = seg.get("stats", {}).get("peakRating", {}).get("value")
                     if pl_key and peak_val:
                         self.all_mmr[pl_key]["peak_mmr"] = int(peak_val)
@@ -245,9 +297,10 @@ class MMRService:
                 return
 
     def _fetch_with_rlapi(self, player_name="", player_primary_id="", force=False):
-        effective_primary_id = self.detected_primary_id or player_primary_id
+        effective_primary_id = (self.detected_primary_id or player_primary_id
+                                or self._last_player_primary_id or "")
         platform = self.config["platform"].lower()
-        username = self.config["username"] or player_name
+        username = self.config["username"] or player_name or self._last_player_name
 
         epic_id = None
         if effective_primary_id and effective_primary_id.startswith("Epic|"):
@@ -257,8 +310,7 @@ class MMRService:
                 self.signals.log_event.emit(f"[RLAPI] Utilisation de l'Epic ID détecté: {epic_id}")
         elif effective_primary_id and effective_primary_id.startswith("Steam|"):
             self.signals.log_event.emit("[RLAPI] PrimaryId Steam détecté, mais RLAPI préfère Epic — fallback tracker")
-            self._fetch_tracker(player_name, player_primary_id)
-            return
+            return self._fetch_tracker(player_name, effective_primary_id)
 
         if not epic_id and not username:
             self.signals.log_event.emit("[RLAPI] Pas d'identifiant utilisateur (pseudo ou ID).")
@@ -273,9 +325,9 @@ class MMRService:
                 data = fetcher.fetch_sync(username, platform)
         except Exception as e:
             self.signals.log_event.emit(f"[RLAPI] Échec: {str(e)[:80]} → fallback vers tracker.gg")
-            self._fetch_tracker(player_name, player_primary_id)
-            return
+            return self._fetch_tracker(player_name, effective_primary_id)
 
+        fetched_playlists = {}
         for playlist_key, values in data.items():
             if playlist_key in self.all_mmr:
                 d = self.all_mmr[playlist_key]
@@ -286,26 +338,43 @@ class MMRService:
                 d["rank"] = values["rank"]
                 d["tier_id"] = values["tier_id"]
                 d["div_id"] = values["div_id"]
+                fetched_playlists[playlist_key] = deepcopy(d)
+        if not fetched_playlists:
+            self.signals.log_event.emit("[RLAPI] Aucun rang propre récupéré.")
+            return
         self._save_cache()
         self.signals.mmr_updated.emit()
         self.signals.log_event.emit("✓ MMR & Ranks mis à jour (RLAPI officiel)")
+        return effective_primary_id, fetched_playlists
 
     def _fetch_tracker(self, player_name="", player_primary_id=""):
-        """Ancienne méthode via tracker.gg (inchangée)."""
+        """Met à jour les rangs, puis retourne l'ID et les playlists récupérées."""
         platform = self.config["platform"].lower()
         slug     = self._PLATFORM_SLUG.get(platform, "epic")
+        effective_primary_id = (player_primary_id or self.detected_primary_id
+                                or self._last_player_primary_id or "")
         if slug == "steam":
-            if player_primary_id.startswith("Steam|"):
-                parts = player_primary_id.split("|")
+            if effective_primary_id.startswith("Steam|"):
+                parts = effective_primary_id.split("|")
                 username = parts[1] if len(parts) >= 2 else ""
             else:
-                username = self.config["username"] or player_name
+                username = self.config["username"] or player_name or self._last_player_name
             encoded = username
         else:
-            username = self.config["username"] or player_name
+            username = self.config["username"] or player_name or self._last_player_name
             encoded = urllib.parse.quote(username, safe="")
         if not username:
             return
+        # Un pseudo configuré peut viser un autre compte que celui détecté.
+        # N'associer le snapshot à cet ID que si la requête vise bien ce compte.
+        fetched_primary_id = ""
+        expected_prefix = {"steam": "Steam|", "epic": "Epic|", "psn": "PS4|",
+                           "xbl": "XboxOne|", "switch": "Switch|"}.get(slug, "")
+        if expected_prefix and effective_primary_id.startswith(expected_prefix):
+            known_username = (effective_primary_id.split("|")[1] if slug == "steam"
+                              else player_name or self._last_player_name)
+            if str(username).strip().casefold() == str(known_username).strip().casefold():
+                fetched_primary_id = effective_primary_id
         url = (f"https://api.tracker.gg/api/v2/rocket-league/standard/profile"
                f"/{slug}/{encoded}")
         for attempt in range(1, self._MAX_RETRIES + 1):
@@ -323,20 +392,21 @@ class MMRService:
                 data = json.loads(raw)
                 if not isinstance(data.get("data"), dict):
                     raise ValueError("tracker.gg : pas de données de profil")
-                updated = False
+                fetched_playlists = {}
                 for seg in data["data"].get("segments", []):
                     if seg.get("type") != "playlist":
                         continue
                     pid    = seg.get("attributes", {}).get("playlistId")
-                    pl_key = self._PLAYLIST_IDS.get(pid)
+                    pl_key = self._PLAYLIST_IDS.get(int(pid)) if pid is not None else None
                     if pl_key is None:
                         continue
                     s          = seg.get("stats", {})
-                    tier_name  = s.get("tier",     {}).get("metadata", {}).get("name", "Unranked")
+                    tier_name  = ("Casual" if pl_key == "casual" else
+                                  s.get("tier", {}).get("metadata", {}).get("name", "Unranked"))
                     div_str    = s.get("division",  {}).get("metadata", {}).get("name", "")
                     mmr_val    = s.get("rating",    {}).get("value", 0)
-                    tier_id    = self._tier_id(tier_name)
-                    div_id     = self._div_id(div_str)
+                    tier_id    = 0 if pl_key == "casual" else self._tier_id(tier_name)
+                    div_id     = 0 if pl_key == "casual" else self._div_id(div_str)
                     mmr        = int(mmr_val) if mmr_val else 0
                     d = self.all_mmr[pl_key]
                     d["mmr_start"]  = mmr if d["mmr_start"] is None else d["mmr_start"]
@@ -348,13 +418,13 @@ class MMRService:
                     div_txt = f" {div_str}" if div_str else ""
                     self.signals.log_event.emit(
                         f"[{pl_key}] {tier_name}{div_txt} — MMR: {mmr}")
-                    updated = True
-                if not updated:
+                    fetched_playlists[pl_key] = deepcopy(d)
+                if not fetched_playlists:
                     raise ValueError("Aucune playlist ranked trouvée dans le profil")
                 self._save_cache()
                 self.signals.mmr_updated.emit()
                 self.signals.log_event.emit("✓ MMR & Ranks mis à jour (tracker.gg)")
-                return
+                return fetched_primary_id, fetched_playlists
             except Exception as e:
                 self.signals.log_event.emit(
                     f"[MMR] Erreur tentative {attempt}: {str(e)[:60]}")

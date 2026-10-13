@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <style>
+    body, html {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: transparent !important;
+    }
+    
+    /* PS5 specific overrides */
+    body.ps5-body .controller-container {
+      width: 100vw;
+      height: 79.2vw;
+    }
+    
+    /* Xbox specific overrides */
+    body.xbox-body .controller-container {
+      width: 750px;
+      height: 630px;
+    }
+
+    /* Force correct path resolution for Xbox assets directly from the document level */
+    body.xbox-body .custom.controller {
+      background: url(xbox/base.svg) no-repeat center !important;
+    }
+    body.xbox-body .custom.controller.disconnected {
+      background: url(xbox/disconnected.svg) no-repeat center !important;
+    }
+    body.xbox-body .custom .trigger {
+      background-image: url(xbox/trigger.svg) !important;
+    }
+    body.xbox-body .custom .bumper {
+      background-image: url(xbox/bumper.svg) !important;
+    }
+    body.xbox-body .custom .meta.pressed {
+      background-image: url(xbox/quadrant.svg) !important;
+    }
+    body.xbox-body .custom .back, body.xbox-body .custom .start {
+      background-image: url(xbox/start-select.svg) !important;
+    }
+    body.xbox-body .custom .button {
+      background-image: url(xbox/abxy.svg) !important;
+    }
+    body.xbox-body .custom .stick {
+      background-image: url(xbox/stick.svg) !important;
+    }
+    body.xbox-body .custom .stick.pressed {
+      background-position: 0px 0px !important;
+    }
+    body.xbox-body .custom .face.pressed {
+      background-image: url(xbox/dpad.svg) !important;
+    }
+
+    /* Dynamic color override injected by JS */
+    #dynamic-color-style {}
+  </style>
+  <link id="theme-style" rel="stylesheet" href="PS5/style.css">
+  <style id="dynamic-color-style"></style>
+</head>
+<body class="ps5-body">
+  <div class="controller-container">
+    <div id="controller" class="custom controller disconnected">
+      <div class="touchpad"></div>
+      <div class="quadrant p0"></div>
+      <div class="meta"></div>
+      <div class="arrows">
+        <div class="back"></div>
+        <div class="start"></div>
+      </div>
+      <div class="bumpers">
+        <div class="bumper left"></div>
+        <div class="bumper right"></div>
+      </div>
+      <div class="triggers">
+        <div class="trigger left"></div>
+        <div class="trigger right"></div>
+      </div>
+      <div class="dpad">
+        <div class="face up"></div>
+        <div class="face down"></div>
+        <div class="face left"></div>
+        <div class="face right"></div>
+      </div>
+      <div class="abxy">
+        <div class="button y"></div>
+        <div class="button b"></div>
+        <div class="button a"></div>
+        <div class="button x"></div>
+      </div>
+      <div class="sticks">
+        <div class="stick left"></div>
+        <div class="stick right"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const controller = document.getElementById('controller');
+    const touchpad = controller.querySelector('.touchpad');
+    const meta = controller.querySelector('.meta');
+    const back = controller.querySelector('.back');
+    const start = controller.querySelector('.start');
+    const bumperL = controller.querySelector('.bumper.left');
+    const bumperR = controller.querySelector('.bumper.right');
+    const triggerL = controller.querySelector('.trigger.left');
+    const triggerR = controller.querySelector('.trigger.right');
+    const dpadUp = controller.querySelector('.face.up');
+    const dpadDown = controller.querySelector('.face.down');
+    const dpadLeft = controller.querySelector('.face.left');
+    const dpadRight = controller.querySelector('.face.right');
+    const btnA = controller.querySelector('.button.a');
+    const btnB = controller.querySelector('.button.b');
+    const btnX = controller.querySelector('.button.x');
+    const btnY = controller.querySelector('.button.y');
+    const stickL = controller.querySelector('.stick.left');
+    const stickR = controller.querySelector('.stick.right');
+    const dynamicStyle = document.getElementById('dynamic-color-style');
+
+    let currentType = null;
+    // Couleur actuelle (null = couleur d'origine du SVG)
+    let currentColorHex = null;
+    // Cache des blob URLs pour ne pas refetcher à chaque poll
+    let blobUrlCache = {};
+
+    function adjustScale() {
+      const container = document.querySelector('.controller-container');
+      if (!container) return;
+      if (currentType === 'xbox') {
+        const w = window.innerWidth || document.documentElement.clientWidth || 350;
+        const scale = w / 750;
+        container.style.transform = `scale(${scale})`;
+        container.style.transformOrigin = 'top left';
+      } else if (currentType === 'ps4') {
+        const w = window.innerWidth || document.documentElement.clientWidth || 350;
+        const scale = w / 806;
+        container.style.transform = `scale(${scale})`;
+        container.style.transformOrigin = 'top left';
+      } else {
+        container.style.transform = 'none';
+      }
+    }
+
+    /**
+     * Charge un SVG via fetch, remplace les couleurs du corps, et retourne une blob URL.
+     * svgPath   : chemin relatif du SVG (ex: "PS5/shell.svg")
+     * colorHex  : couleur hex souhaitée (ex: "#1a8cff"), null = SVG original
+     * bodyFills : tableau des couleurs SVG d'origine à remplacer (couleurs du corps)
+     */
+    async function getSvgBlobUrl(svgPath, colorHex, bodyFills, isDark = false) {
+      const cacheKey = svgPath + '|' + (colorHex || 'default') + '|' + isDark;
+      if (blobUrlCache[cacheKey]) return blobUrlCache[cacheKey];
+
+      // Charger le SVG
+      let svgText;
+      try {
+        const resp = await fetch(svgPath);
+        svgText = await resp.text();
+      } catch(e) {
+        console.warn('Failed to fetch SVG:', svgPath, e);
+        return null;
+      }
+
+      if (colorHex && bodyFills) {
+        // Remplacer chaque couleur de corps par la couleur choisie
+        for (const origColor of bodyFills) {
+          // Remplace dans fill="..." et fill:...;
+          const re1 = new RegExp('fill="' + origColor.replace('#', '\\#') + '"', 'gi');
+          const re2 = new RegExp('fill:' + origColor.replace('#', '\\#') + ';', 'gi');
+          svgText = svgText.replace(re1, 'fill="' + colorHex + '"');
+          svgText = svgText.replace(re2, 'fill:' + colorHex + ';');
+        }
+      }
+
+      if (isDark) {
+        // Remplacer les contours noirs par du blanc/gris clair
+        svgText = svgText.replace(/stroke="#000000"/gi, 'stroke="#e8e8e8"');
+        svgText = svgText.replace(/stroke:black/gi, 'stroke:#e8e8e8');
+      }
+
+      const blob = new Blob([svgText], { type: 'image/svg+xml' });
+      const url = URL.createObjectURL(blob);
+      blobUrlCache[cacheKey] = url;
+      return url;
+    }
+
+    /**
+     * Applique la couleur de corps de la manette.
+     * colorHex = null → couleur d'origine
+     * colorHex = "#rrggbb" → couleur personnalisée
+     */
+    async function setControllerColor(colorHex) {
+      if (colorHex === currentColorHex) return;
+
+      // Révoquer les anciens blob URLs pour libérer la mémoire
+      for (const key in blobUrlCache) {
+        URL.revokeObjectURL(blobUrlCache[key]);
+      }
+      blobUrlCache = {};
+      currentColorHex = colorHex;
+
+      if (!colorHex) {
+        // Remettre les CSS d'origine
+        dynamicStyle.textContent = '';
+        return;
+      }
+
+      if (currentType === 'ps5') {
+        await applyPS5Color(colorHex);
+      } else if (currentType === 'ps4') {
+        await applyPS4Color(colorHex);
+      } else {
+        await applyXboxColor(colorHex);
+      }
+    }
+
+    async function applyPS5Color(colorHex) {
+      // Déterminer si la couleur choisie est sombre (luminance)
+      let isDark = false;
+      if (colorHex && colorHex.startsWith('#')) {
+        const r = parseInt(colorHex.slice(1, 3), 16);
+        const g = parseInt(colorHex.slice(3, 5), 16);
+        const b = parseInt(colorHex.slice(5, 7), 16);
+        const brightness = (r * 299 + g * 587 + b * 114) / 1000;
+        if (brightness < 75) {
+          isDark = true;
+        }
+      }
+
+      // Couleurs d'origine du corps PS5 (coque blanche/gris clair)
+      const ps5BodyFills = ['#f9f9f9'];
+      const url = await getSvgBlobUrl('PS5/shell.svg', colorHex, ps5BodyFills, isDark);
+      if (!url) return;
+      
+      let css = `
+        body.ps5-body .custom.controller,
+        body.ps5-body .custom.controller::after {
+          background-image: url('${url}') !important;
+        }
+      `;
+
+      if (isDark) {
+        css += `
+          body.ps5-body .custom .abxy,
+          body.ps5-body .custom .dpad,
+          body.ps5-body .custom .bumpers,
+          body.ps5-body .custom .sticks,
+          body.ps5-body .custom .touchpad {
+            filter: invert(0.95) brightness(1.3) !important;
+          }
+        `;
+      }
+
+      dynamicStyle.textContent = css;
+    }
+
+    async function applyXboxColor(colorHex) {
+      // Couleurs d'origine du corps Xbox (noir/très sombre)
+      const xboxBodyFills = ['#050505', '#0D0808', '#141414', '#0D0D0D', '#0A0A0A'];
+      const url = await getSvgBlobUrl('xbox/base.svg', colorHex, xboxBodyFills, false);
+      if (!url) return;
+      dynamicStyle.textContent = `
+        body.xbox-body .custom.controller {
+          background-image: url('${url}') !important;
+          background: url('${url}') no-repeat center !important;
+        }
+      `;
+    }
+
+    async function applyPS4Color(colorHex) {
+      // Pour la PS4 (svGz), on remplace les teintes sombres du corps principal.
+      // On exclut le D-pad, les joysticks, ET le pavé tactile (080808, 121212, 1A1A1A)
+      // On INCLUT le corps principal et les renfoncements (0D0E13, 13161F, 10111A, etc.)
+      const ps4BodyFills = ['#0D0E13', '#0B0B0F', '#050505', '#13161F', '#10111A'];
+      let url = await getSvgBlobUrl('ps4/base.svgz', colorHex, ps4BodyFills, false);
+      if (url) {
+        dynamicStyle.textContent = `
+          body.ps4-body .custom.controller {
+            background-image: url('${url}') !important;
+            background: url('${url}') no-repeat center !important;
+          }
+        `;
+      }
+    }
+
+    function setControllerType(type) {
+      if (type === currentType) return;
+      currentType = type;
+
+      controller.classList.remove('xbox');
+      controller.classList.remove('ps4');
+
+      const link = document.getElementById('theme-style');
+      if (type === 'ps5') {
+        link.href = 'PS5/style.css';
+        document.body.className = 'ps5-body';
+      } else if (type === 'ps4') {
+        link.href = 'ps4/custom.css';
+        document.body.className = 'ps4-body';
+        controller.classList.add('ps4');
+      } else {
+        link.href = 'xbox/custom.css';
+        document.body.className = 'xbox-body';
+        controller.classList.add('xbox');
+      }
+
+      // Réappliquer la couleur au nouveau type si une couleur est définie
+      const savedColor = currentColorHex;
+      currentColorHex = null; // force re-apply
+      blobUrlCache = {};
+      dynamicStyle.textContent = '';
+      if (savedColor) {
+        setControllerColor(savedColor);
+      }
+
+      adjustScale();
+    }
+
+    // Call adjustScale initially and on window changes
+    window.addEventListener('resize', adjustScale);
+    window.addEventListener('load', adjustScale);
+    setTimeout(adjustScale, 100);
+
+    function updateState(state) {
+      if (!state) {
+        controller.classList.add('disconnected');
+        return;
+      }
+      controller.classList.remove('disconnected');
+
+      // Buttons (bitmask)
+      const wButtons = state.wButtons;
+      
+      // Face buttons
+      togglePressed(btnA, wButtons & 0x1000); // A
+      togglePressed(btnB, wButtons & 0x2000); // B
+      togglePressed(btnX, wButtons & 0x4000); // X
+      togglePressed(btnY, wButtons & 0x8000); // Y
+
+      // Bumpers
+      togglePressed(bumperL, wButtons & 0x0100); // LB / L1
+      togglePressed(bumperR, wButtons & 0x0200); // RB / R1
+
+      // Systems
+      togglePressed(back, wButtons & 0x0020);  // Back / Share
+      togglePressed(start, wButtons & 0x0010); // Start / Options
+      togglePressed(meta, wButtons & 0x0400);  // Xbox/PS Guide Button
+      
+      // D-Pad
+      togglePressed(dpadUp, wButtons & 0x0001);
+      togglePressed(dpadDown, wButtons & 0x0002);
+      togglePressed(dpadLeft, wButtons & 0x0004);
+      togglePressed(dpadRight, wButtons & 0x0008);
+
+      // Triggers (0..255)
+      const ltVal = state.bLeftTrigger / 255.0;
+      const rtVal = state.bRightTrigger / 255.0;
+      triggerL.style.opacity = ltVal;
+      triggerR.style.opacity = rtVal;
+
+      // Sticks (-32768..32767)
+      const lx = state.sThumbLX / 32768.0;
+      const ly = -state.sThumbLY / 32768.0; // Invert Y
+      const rx = state.sThumbRX / 32768.0;
+      const ry = -state.sThumbRY / 32768.0;
+
+      // Stick scaling (max movement)
+      if (currentType === 'ps5') {
+        const maxShift = 2.0; // vw
+        stickL.style.transform = `translate(${lx * maxShift}vw, ${ly * maxShift}vw)`;
+        stickR.style.transform = `translate(${rx * maxShift}vw, ${ry * maxShift}vw)`;
+      } else if (currentType === 'ps4') {
+        const maxShift = 22; // px
+        stickL.style.transform = `translate(${lx * maxShift}px, ${ly * maxShift}px)`;
+        stickR.style.transform = `translate(${rx * maxShift}px, ${ry * maxShift}px)`;
+      } else {
+        // Xbox stick uses absolute positioning in custom.css
+        const maxShift = 22; // px
+        stickL.style.transform = `translate(${lx * maxShift}px, ${ly * maxShift}px)`;
+        stickR.style.transform = `translate(${rx * maxShift}px, ${ry * maxShift}px)`;
+      }
+      
+      // Sticks press (click)
+      togglePressed(stickL, wButtons & 0x0040); // L3
+      togglePressed(stickR, wButtons & 0x0080); // R3
+    }
+
+    function togglePressed(el, pressed) {
+      if (!el) return;
+      if (pressed) {
+        el.classList.add('pressed');
+      } else {
+        el.classList.remove('pressed');
+      }
+    }
+  </script>
+</body>
+</html>

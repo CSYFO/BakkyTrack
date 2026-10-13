@@ -122,7 +122,7 @@ class BindWorker(QThread):
         import time, sys
         time.sleep(0.4)
         get_gamepad_state()
-        while True:
+        while not self.isInterruptionRequested():
             if sys.platform == "win32":
                 import ctypes
                 for vk in list(_VK_MAP.values()):
@@ -142,11 +142,13 @@ class BindWorker(QThread):
             xi = get_gamepad_state()
             if xi and xi.Gamepad.wButtons != 0:
                 btn = xi.Gamepad.wButtons
-                while True:
+                while not self.isInterruptionRequested():
                     xi2 = get_gamepad_state()
                     if not xi2 or xi2.Gamepad.wButtons == 0:
                         break
                     time.sleep(0.05)
+                if self.isInterruptionRequested():
+                    return
                 self.finished_bind.emit("", True, btn)
                 return
             time.sleep(0.02)
@@ -242,7 +244,8 @@ class OverlayBindDialog(QDialog):
             self._hint.setText(f"✓  ⌨  {label}")
         QTimer.singleShot(400, self.accept)
 
-    def closeEvent(self, event):
+    def done(self, result):
         if self._worker.isRunning():
-            self._worker.terminate()
-        super().closeEvent(event)
+            self._worker.requestInterruption()
+            self._worker.wait(600)
+        super().done(result)

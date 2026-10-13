@@ -128,7 +128,7 @@ class _VividCard(QWidget):
 
         # Titre ultra-fin en haut
         title_row = QHBoxLayout(); title_row.setContentsMargins(6, 0, 6, 2)
-        t = QLabel("RL TRACKER  ·  RANKED")
+        t = QLabel("BakkyTrack  ·  RANKED")
         t.setStyleSheet(
             "color:rgba(255,255,255,0.18);font-size:6px;letter-spacing:2px;"
             "font-weight:600;background:transparent;")
@@ -194,7 +194,8 @@ class _VividCard(QWidget):
         # ── Streak ────────────────────────────────────────────────────────
         if sv > 0:
             clr = "#a0ff70" if st == "win" else "#ff7090"
-            self._vals["stk"].setText(f"{'+'if st=='win'else'-'}{sv}")
+            prefix = "🔥 " if (st == "win" and sv >= 3) else ("❄️ " if (st == "loss" and sv >= 3) else ("+" if st == "win" else "-"))
+            self._vals["stk"].setText(f"{prefix}{sv}")
             self._vals["stk"].setStyleSheet(
                 f"color:{clr};font-size:17px;font-weight:900;background:transparent;")
         else:

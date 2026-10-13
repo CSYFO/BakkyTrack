@@ -2,7 +2,7 @@
 overlay_widgets.py — Widgets overlay BakkyTrack.
 Importé par rl_tracker.py : from overlay_widgets import *
 """
-import os, sys, time, urllib.parse
+import os, sys, time, math, urllib.parse
 from PyQt6.QtCore    import Qt, QTimer, QRectF, QByteArray, QPointF, pyqtSignal, QUrl
 from PyQt6.QtWidgets import (
     QApplication, QWidget, QMainWindow, QVBoxLayout, QHBoxLayout,
@@ -1083,7 +1083,7 @@ class _TickerCard(QWidget):
         self._fm_w      = 0
         self._timer     = QTimer(self)
         self._timer.timeout.connect(self._tick)
-        self._timer.start(30)
+        self._timer.setInterval(30)
 
         # ── Objets de paint mis en cache — évite les re-créations à 30fps ──
         self._brush_bg   = QBrush(QColor(8, 10, 18, 235))
@@ -1107,6 +1107,15 @@ class _TickerCard(QWidget):
         self._col_blue    = QColor("#1A8CFF")
         self._col_blue_dk = QColor("#0a3a6e")
         self._col_rl_bar  = QColor("#1A8CFF")
+
+    def showEvent(self, e):
+        super().showEvent(e)
+        if not self._timer.isActive():
+            self._timer.start(30)
+
+    def hideEvent(self, e):
+        super().hideEvent(e)
+        self._timer.stop()
 
     def _tick(self):
         self._offset -= self.SPEED_PX
@@ -1784,7 +1793,6 @@ class _DragLayer(QWidget):
             p = QPainter(self)
             p.setRenderHint(QPainter.RenderHint.Antialiasing)
             w, h = self.width(), self.height()
-            import math, time
             glow = int(75 + 20 * math.sin(time.time() * 2.0))
             p.setBrush(Qt.BrushStyle.NoBrush)
             
@@ -1836,9 +1844,11 @@ class _DragLayer(QWidget):
             p.end()
 
 
-def _load_overlay_plugins() -> dict:
+def _load_overlay_plugins(instantiate=True) -> dict:
     """Charge dynamiquement tous les plugins depuis le dossier overlays/.
-    Retourne {name: {"widget": QWidget, "size": (w, h)}}
+    Retourne {name: {"widget": QWidget | None, "size": (w, h)}}.
+    Le panneau de réglages lit seulement les métadonnées, sans créer une
+    deuxième copie de chaque widget overlay.
     """
 
     import importlib.util, glob
@@ -1854,7 +1864,14 @@ def _load_overlay_plugins() -> dict:
             size   = getattr(mod, "OVERLAY_SIZE", (224, 172))
             cls    = getattr(mod, "Overlay", None)
             if name and cls:
-                plugins[name] = {"widget": cls(), "size": size}
+                plugins[name] = {"widget": cls() if instantiate else None, "size": size}
+            for preset_name, preset in getattr(mod, "OVERLAY_PRESETS", {}).items():
+                preset_cls = preset["class"]
+                preset_size = preset["size"]
+                plugins[preset_name] = {
+                    "widget": preset_cls() if instantiate else None,
+                    "size": preset_size,
+                }
         except Exception as e:
             print(f"[Overlay] Erreur chargement {path}: {e}")
     return plugins
@@ -1900,12 +1917,11 @@ class OverlayWindow(QMainWindow):
 
         self._topmost_timer = QTimer(self)
         self._topmost_timer.timeout.connect(self._enforce_topmost)
-        self._topmost_timer.start(2000)
+        self._topmost_timer.setInterval(2000)
 
-        # Smooth animation timer for Fire/Ice border
+        # Smooth animation timer for Fire/Ice border (starts on-demand, not always)
         self._anim_timer = QTimer(self)
         self._anim_timer.timeout.connect(self._on_anim_tick)
-        self._anim_timer.start(30)
 
     def _on_anim_tick(self):
         if self.isVisible() and self._stats and self._stats.get("streak_val", 0) >= 3:
@@ -1959,9 +1975,20 @@ class OverlayWindow(QMainWindow):
     def showEvent(self, e):
         super().showEvent(e)
         self._enforce_topmost()
+        # Start animation timer only when visible
+        if self._stats.get("streak_val", 0) >= 3 and not self._anim_timer.isActive():
+            self._anim_timer.start(30)
+        if not self._topmost_timer.isActive():
+            self._topmost_timer.start(2000)
+
+    def hideEvent(self, e):
+        super().hideEvent(e)
+        # Stop all timers when overlay is hidden to prevent wasting CPU
+        self._anim_timer.stop()
+        self._topmost_timer.stop()
 
     def _enforce_topmost(self):
-        enforce_topmost(self, clickthrough=True)
+        enforce_topmost(self)  # Keep dragging and double-click theme selection.
 
     def resizeEvent(self, e):
         super().resizeEvent(e)
@@ -1972,10 +1999,15 @@ class OverlayWindow(QMainWindow):
         return list(self._plugins.keys())
 
     def set_mode(self, m):
-        self.mode = m; self._apply_mode()
+        self.mode = m
+        self._apply_mode()
+        if self._stats:
+            self.update_stats(self._stats)
 
     def set_mmr_mode(self, m):
         self.mmr_mode = m
+        if self._stats:
+            self.update_stats(self._stats)
 
     def set_bg_theme(self, theme: str):
         self._bg_theme = theme
@@ -2005,6 +2037,12 @@ class OverlayWindow(QMainWindow):
             p["widget"].update_stats(stats, self.mmr_mode)
         if hasattr(self, "_drag"):
             self._drag.update()
+        # Start/stop anim timer based on streak (saves CPU when no glow needed)
+        if self.isVisible() and stats.get("streak_val", 0) >= 3:
+            if not self._anim_timer.isActive():
+                self._anim_timer.start(30)
+        else:
+            self._anim_timer.stop()
 
 
 

@@ -1,0 +1,280 @@
+/*BEGIN PS4 Controller Styling*/
+.controller.ps4 {
+    background: url(base.svgz);
+    height: 598px;
+    width: 806px;
+    /*    margin-left: -403px;
+        margin-top: -280px;*/
+}
+
+.ps4.disconnected {
+    background: url(disconnected.svgz);
+}
+
+.ps4.disconnected div {
+    display: none;
+}
+
+.ps4 .triggers {
+    width: 588px;
+    height: 90px;
+    position: absolute;
+    left: 109px;
+}
+
+.ps4 .trigger {
+    width: 99px;
+    height: 100%;
+    background: url(triggers.svgz);
+    opacity: 0;
+}
+
+.ps4 .trigger.left {
+    float: left;
+}
+
+.ps4 .trigger.right {
+    float: right;
+    background-position-x: 99px;
+}
+
+.ps4 .bumper {
+    width: 99px;
+    height: 23px;
+    background: url(bumper.svgz) no-repeat;
+    opacity: 0;
+}
+
+.ps4 .bumpers {
+    position: absolute;
+    width: 588px;
+    height: 23px;
+    left: 109px;
+    top: 94px;
+}
+
+.ps4 .bumper.pressed {
+    opacity: 1;
+}
+
+.ps4 .bumper.left {
+    /* -webkit-transform: rotateY(180deg); */
+    /* transform: rotateY(180deg); */
+    float: left;
+}
+
+.ps4 .bumper.right {
+    float: right;
+    transform: rotateY(180deg);
+}
+
+.ps4 .touchpad {
+    width: 262px;
+    height: 151px;
+    position: absolute;
+    left: 272px;
+    top: 122px;
+}
+
+.ps4 .touchpad.pressed {
+    background: url(touchpad.svgz) no-repeat center;
+}
+
+.ps4 .meta {
+    width: 42px;
+    height: 42px;
+    position: absolute;
+    left: 382px;
+    bottom: 216px;
+}
+
+.ps4 .meta.pressed {
+    background: url(meta.svgz) no-repeat center;
+}
+
+/*Not needed, but I like keeping them here for posterity*/
+/*.ps4 .quadrant{
+position: absolute;
+background: url(player-n.svgz);
+height: 17px;
+width: 111px;
+top: 140px;
+left: 240px;
+}
+.ps4 .p0{
+background-position: 0 -6px;
+}
+.ps4 .p1{
+background-position: 0 -28px;
+}
+.ps4 .p2{
+background-position: 0 -49px;
+}
+.ps4 .p3{
+background-position: 0 -70px;
+}*/
+.ps4 .arrows {
+    position: absolute;
+    width: 352px;
+    height: 46px;
+    top: 142px;
+    left: 227px;
+}
+
+.ps4 .back, .ps4 .start {
+    background: url(start.svgz);
+    width: 28px;
+    height: 46px;
+    opacity: 0;
+}
+
+.ps4 .back.pressed, .ps4 .start.pressed {
+    /* background-position-y: -21px; */
+    /* margin-top: 2px; */
+    opacity: 1;
+}
+
+.ps4 .back {
+    float: left;
+    /* width: 28px; */
+}
+
+.ps4 .start {
+    float: right;
+    /* width: 28px; */
+    background-position: 28px 0;
+}
+
+.ps4 .abxy {
+    position: absolute;
+    width: 170px;
+    height: 171px;
+    top: 159px;
+    left: 567px;
+}
+
+.ps4 .button {
+    position: absolute;
+    width: 55px;
+    height: 55px;
+    background: url(face.svgz);
+}
+
+.ps4 .button.pressed {
+    background-position-y: 55px;
+    /* margin-top: 5px; */
+}
+
+.ps4 .a {
+    background-position: 0 0;
+    bottom: 0;
+    left: 58px;
+}
+
+.ps4 .b {
+    background-position: -57px 0;
+    top: 58px;
+    right: 0px;
+}
+
+.ps4 .x {
+    background-position: -113px 0;
+    top: 58px;
+}
+
+.ps4 .y {
+    background-position: 55px 0;
+    left: 58px;
+}
+
+.ps4 .sticks {
+    position: absolute;
+    width: 361px;
+    height: 105px;
+    top: 308px;
+    left: 228px;
+}
+
+.ps4 .stick {
+    position: absolute;
+    background: url(sticks.svgz);
+    height: 94px;
+    width: 94px;
+}
+
+.ps4 .stick.pressed.left {
+    background-position-x: -96px;
+}
+
+.ps4 .stick.pressed.right {
+    background-position-x: -192px;
+}
+
+.ps4 .stick.left {
+    top: 0;
+    left: 0;
+}
+
+.ps4 .stick.right {
+    top: calc(100% - 105px);
+    left: calc(100% - 105px);
+}
+
+.ps4 .dpad {
+    position: absolute;
+    width: 125px;
+    height: 126px;
+    top: 181px;
+    left: 92px;
+}
+
+.ps4 .face {
+    background: url(dpad.svgz);
+    position: absolute;
+}
+
+.ps4 .face.up, .ps4 .face.down {
+    width: 36px;
+    height: 52px;
+}
+
+.ps4 .face.left, .ps4 .face.right {
+    width: 52px;
+    height: 36px;
+}
+
+.ps4 .face.up {
+    left: 44px;
+    top: 0;
+    background-position: -37px 0px;
+}
+
+.ps4 .face.down {
+    left: 44px;
+    bottom: 0;
+    background-position: 0px 0;
+}
+
+.ps4 .face.left {
+    top: 45px;
+    left: 0;
+    background-position: 104px 0;
+}
+
+.ps4 .face.right {
+    top: 45px;
+    right: 0px;
+    background-position: 52px 0;
+}
+
+.ps4 .face.pressed {
+    /* margin-top: 5px; */
+    background-position-y: 52px;
+}
+
+.ps4.half {
+    margin-top: -300px;
+}
+
+/*END PS4 Controller Styling*/
+

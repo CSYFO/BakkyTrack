@@ -1,13 +1,29 @@
 """services/match.py — MatchService : StatsAPI TCP, parsing events, session W/L."""
-import time, socket, json, threading
+import time, socket, json, threading, re
 from signals import AppSignals
-from utils import _key_display
+from services.match_result import MatchResultTracker, team_number
 
 
 _B_OPEN      = ord('{')
 _B_CLOSE     = ord('}')
 _B_QUOTE     = ord('"')
 _B_BACKSLASH = ord('\\')
+
+# Nom de l'événement lu directement dans les octets bruts, avant tout json.loads.
+_EVENT_RE = re.compile(rb'"Event"\s*:\s*"([^"]{1,40})"')
+
+# Seuls ces événements ont un effet dans _process_event. La StatsAPI en émet
+# beaucoup d'autres (touches de balle, horloge, replays…) : à chaque touche en
+# dribble ou en aérien, ils arrivent en rafale. Les décoder puis les afficher
+# coûtait ~0.4 ms de thread GUI chacun, pour finir ignorés.
+_HANDLED_EVENTS = frozenset((
+    b"UpdateState", b"MatchCreated", b"MatchInitialized",
+    b"RoundStarted", b"CountdownBegin", b"StatfeedEvent",
+    b"CrossbarHit", b"MatchEnded", b"MatchDestroyed", b"ReplayCreated",
+))
+
+# Journalisés au plus une fois par seconde : émis en continu pendant le jeu.
+_THROTTLED_LOG_EVENTS = frozenset((b"UpdateState", b"StatfeedEvent"))
 
 
 class MatchService:
@@ -25,16 +41,18 @@ class MatchService:
         self.team_scores          = {}
         self._last_scores         = {}
         self.current_players         = []
-        self._current_player_names   = ()
+        self._current_player_names   = frozenset()
         self.current_game_state      = {}
         self.detected_player_name    = ""
         self.detected_player_primary_id = ""
+        self._result_tracker      = MatchResultTracker()
         self._goal_counts         = {0: 0, 1: 0}
         self._prev_tgt_stats      = {}
         self._match_result_saved  = False
         self._match_started       = False
         self._had_opponent        = False
         self._last_update_log_t   = 0.0
+        self._ignored_events      = 0     # événements filtrés depuis le dernier log
         self._last_ball_speed_t   = 0.0   # throttle émission signal ball_speed (~15Hz)
         self._BALL_SPEED_INTERVAL = 0.065 # 65ms ≈ 15Hz (identique au throttle de l'overlay)
         self._running  = True
@@ -87,10 +105,11 @@ class MatchService:
 
     def restart(self, port=None):
         self.stop()
-        time.sleep(0.25)
         if port is not None:
             self.config["statsapi_port"] = port
-        self.start()
+        # Utiliser QTimer au lieu de time.sleep pour ne pas bloquer le GUI
+        from PyQt6.QtCore import QTimer
+        QTimer.singleShot(250, self.start)
 
     def _loop(self):
         while self._running:
@@ -126,14 +145,30 @@ class MatchService:
                                 if depth == 0: end = i; break
                         if end == 0 and depth != 0: break
                         msg = buf[:end + 1]; buf = buf[end + 1:]
+
+                        # Filtrage AVANT json.loads et avant le log : un événement
+                        # non géré ne doit rien coûter au thread GUI. Si le nom
+                        # est illisible, on laisse passer (on ne perd rien).
+                        _m = _EVENT_RE.search(msg, 0, 200)
+                        _ev = _m.group(1) if _m else None
+                        if _ev is not None and _ev not in _HANDLED_EVENTS:
+                            self._ignored_events += 1
+                            continue
+
                         try:
                             _now = time.monotonic()
-                            _is_update = b'"UpdateState"' in msg[:60]
-                            if not _is_update or (_now - self._last_update_log_t) >= 1.0:
-                                _decoded = msg.decode(errors="replace")
-                                self.signals.log_event.emit(_decoded[:80])
-                                if _is_update:
+                            if _ev in _THROTTLED_LOG_EVENTS:
+                                # Un seul log/s, et on signale ce qui a été filtré
+                                # entre-temps pour que le journal reste honnête.
+                                if (_now - self._last_update_log_t) >= 1.0:
                                     self._last_update_log_t = _now
+                                    _extra = ""
+                                    if self._ignored_events:
+                                        _extra = f"  (+{self._ignored_events} év. ignorés)"
+                                        self._ignored_events = 0
+                                    self.signals.log_event.emit(msg[:80].decode(errors="replace") + _extra)
+                            else:
+                                self.signals.log_event.emit(msg[:80].decode(errors="replace"))
                         except RuntimeError:
                             return
                         try:
@@ -143,11 +178,11 @@ class MatchService:
                             except RuntimeError: return
             except ConnectionRefusedError:
                 if not self._running: return
-                try: self.signals.status_changed.emit("error", "Connexion refusée — lance RL + SOS plugin")
+                try: self.signals.status_changed.emit("error", "Connexion refusée — lance Rocket League")
                 except RuntimeError: return
             except socket.timeout:
                 if not self._running: return
-                try: self.signals.status_changed.emit("error", "Timeout — SOS plugin actif ?")
+                try: self.signals.status_changed.emit("error", "Timeout — relance Rocket League")
                 except RuntimeError: return
             except Exception as e:
                 if not self._running: return
@@ -166,15 +201,34 @@ class MatchService:
                 except RuntimeError: return
 
     def _process_event(self, outer: dict):
+        if not isinstance(outer, dict):
+            return
         event = outer.get("Event", "")
         inner = outer.get("Data", {})
         if isinstance(inner, str):
             try: inner = json.loads(inner)
             except: return
+        if not isinstance(inner, dict):
+            return
 
         if event == "UpdateState":
             game    = inner.get("Game", {})
             players = inner.get("Players", [])
+            if not isinstance(game, dict) or not isinstance(players, list):
+                return
+            players = [p for p in players if isinstance(p, dict)]
+            # Si MatchCreated a été manqué lors d'une reconnexion, ne pas
+            # réutiliser l'équipe et le score du match précédent.
+            guid = inner.get("MatchGuid", "")
+            if guid and guid != self._result_tracker.active_guid:
+                self.my_team = None
+                self._last_known_my_team = None
+                self._match_result_saved = False
+                self._match_started = False
+                self._had_opponent = False
+                self.team_scores = {}
+                self._last_scores = {}
+                self._goal_counts = {0: 0, 1: 0}
             self.current_game_state = game
             self.current_players = players
             _ball_speed_kmh = game.get("Ball", {}).get("Speed", 0.0)
@@ -183,13 +237,21 @@ class MatchService:
             if _now_bs - self._last_ball_speed_t >= self._BALL_SPEED_INTERVAL:
                 self._last_ball_speed_t = _now_bs
                 self.signals.ball_speed_updated.emit(round(_ball_speed_kmh, 3))
-            new_names = tuple(p.get("Name") for p in players)
+            # frozenset et non tuple : l'ordre du tableau Players fourni par la
+            # StatsAPI change en cours de partie (réordonnancement du scoreboard).
+            # Avec un tuple, players_updated était ré-émis en boucle et relançait
+            # tout le pipeline de fetch MMR des joueurs.
+            new_names = frozenset((p.get("Name"), p.get("TeamNum")) for p in players)
             if new_names != self._current_player_names:
                 self._current_player_names = new_names
                 self.signals.players_updated.emit(players)
             for team in game.get("Teams", []):
-                tnum  = team["TeamNum"]
-                score = team["Score"]
+                if not isinstance(team, dict):
+                    continue
+                tnum = team_number(team.get("TeamNum"))
+                score = team.get("Score")
+                if tnum is None or type(score) is not int or score < 0:
+                    continue
                 prev  = self._last_scores.get(tnum, -1)
                 if prev >= 0 and score > prev:
                     self._goal_counts[tnum] = self._goal_counts.get(tnum, 0) + 1
@@ -208,90 +270,10 @@ class MatchService:
             else:
                 self._had_opponent = False
             if self.my_team is None:
-                platform    = self.config.get("platform", "epic").lower()
-                _PLAT_PREFIX = {
-                    "epic": "Epic|", "steam": "Steam|",
-                    "ps4": "PS4|", "xbox": "XboxOne|", "switch": "Switch|",
-                }
-                plat_prefix = _PLAT_PREFIX.get(platform, "Epic|")
-                known_name  = (self.config.get("username") or
-                               self.detected_player_name or "").strip().lower()
-                for p in players:
-                    matched = False
-                    pid = p.get("PrimaryId", "")
-                    if pid.startswith(plat_prefix):
-                        if known_name:
-                            matched = p.get("Name", "").strip().lower() == known_name
-                        else:
-                            team_plat_counts = {}
-                            for x in players:
-                                if x.get("PrimaryId", "").startswith(plat_prefix):
-                                    t = x.get("TeamNum")
-                                    team_plat_counts[t] = team_plat_counts.get(t, 0) + 1
-                            p_team = p.get("TeamNum")
-                            matched = (pid.startswith(plat_prefix) and
-                                       team_plat_counts.get(p_team, 0) == 1)
-                    if not matched and known_name:
-                        matched = p.get("Name", "").strip().lower() == known_name
-                    if matched:
-                        self.my_team = p.get("TeamNum")
-                        self._last_known_my_team = self.my_team
-                        raw_pid = p.get("PrimaryId", "")
-                        if platform == "steam" and raw_pid.startswith("Steam|"):
-                            self.detected_player_name = raw_pid.split("|", 1)[1]
-                        else:
-                            self.detected_player_name = p.get("Name", "")
-                        self.detected_player_primary_id = raw_pid
-                        self.signals.player_detected.emit(self.detected_player_name, self.my_team)
-                        # Emission du nouveau signal avec PrimaryId
-                        self.signals.player_detected_with_id.emit(self.detected_player_name, self.my_team, self.detected_player_primary_id)
-                        break
-                if self.my_team is None and game.get("bHasTarget") and not game.get("bReplay"):
-                    tgt          = game.get("Target", {})
-                    tgt_name     = tgt.get("Name", "")
-                    tgt_team     = tgt.get("TeamNum")
-                    tgt_shortcut = tgt.get("Shortcut", 0)
-                    if tgt_team is not None:
-                        matched_player = None
-                        if tgt_shortcut:
-                            for p in players:
-                                if p.get("Shortcut") == tgt_shortcut and "Boost" in p:
-                                    matched_player = p; break
-                        if matched_player is None and tgt_name:
-                            for p in players:
-                                if p.get("Name") == tgt_name and "Boost" in p:
-                                    matched_player = p; break
-                        if matched_player is not None:
-                            self.my_team = tgt_team
-                            self._last_known_my_team = tgt_team
-                            if not self.detected_player_name:
-                                _mp_pid = matched_player.get("PrimaryId", "")
-                                _plat = self.config.get("platform", "epic").lower()
-                                if _plat == "steam" and _mp_pid.startswith("Steam|"):
-                                    self.detected_player_name = _mp_pid.split("|", 1)[1]
-                                else:
-                                    self.detected_player_name = matched_player.get("Name", "")
-                            if not self.detected_player_primary_id:
-                                self.detected_player_primary_id = matched_player.get("PrimaryId", "")
-                            self.signals.player_detected.emit(
-                                matched_player.get("Name", tgt_name), tgt_team)
-                            # Emission du nouveau signal avec PrimaryId
-                            self.signals.player_detected_with_id.emit(
-                                self.detected_player_name, self.my_team, self.detected_player_primary_id)
+                self._detect_local_player(players)
+            self._observe_result(event, inner)
 
         elif event == "MatchCreated":
-            if (not self._match_result_saved and self._match_started
-                    and self._had_opponent):
-                my = self.my_team or self._last_known_my_team
-                if my is not None and self.team_scores:
-                    my_score  = self.team_scores.get(my, 0)
-                    opp_score = self.team_scores.get(1 - my, 0)
-                    if my_score != opp_score:
-                        result = "win" if my_score > opp_score else "loss"
-                        self.signals.log_event.emit(
-                            f"MatchCreated (résultat parti précédente déduit) → {result.upper()}"
-                            f" ({my_score}-{opp_score})")
-                        self.signals.match_result.emit("__auto__" + result)
             self._match_result_saved = False
             self._match_started      = False
             self._had_opponent       = False
@@ -301,16 +283,21 @@ class MatchService:
             self._last_scores        = {}
             self._goal_counts        = {0: 0, 1: 0}
             self.current_players         = []
-            self._current_player_names   = ()
+            self._current_player_names   = frozenset()
+            self.current_game_state      = {}
+            self._observe_result(event, inner)
             self.signals.game_phase_changed.emit("lobby")
 
         elif event in ("MatchInitialized",):
-            self._match_result_saved = False
+            self._observe_result(event, inner)
 
         elif event in ("RoundStarted", "CountdownBegin"):
-            self._match_result_saved = False
-            self._match_started      = True
-            if self._had_opponent:
+            # Le countdown existe aussi avant un match annulé. Seul le
+            # passage en jeu actif est une preuve de démarrage.
+            if event == "RoundStarted":
+                self._match_started = True
+            self._observe_result(event, inner)
+            if self._match_started and self._had_opponent:
                 self.signals.game_phase_changed.emit("ingame")
 
         elif event == "StatfeedEvent":
@@ -334,62 +321,26 @@ class MatchService:
             self.signals.trigger_sound.emit("crossbar")
 
         elif event == "MatchEnded":
-            match_guid = inner.get("MatchGuid", "")
-            if not match_guid:
-                return  # Pas une vraie game online/LAN
-                
-            winner = inner.get("WinnerTeamNum")
-            my     = self.my_team
-            if my is None:
-                my = self._last_known_my_team
-            if my is None and self.current_players:
-                known = (self.config.get("username") or
-                         self.detected_player_name or "").strip().lower()
-                if known:
-                    for p in self.current_players:
-                        if p.get("Name", "").strip().lower() == known:
-                            my = p.get("TeamNum"); break
-                if my is None:
-                    for p in self.current_players:
-                        if "Boost" in p and "Speed" in p:
-                            my = p.get("TeamNum"); break
-            if winner is not None and my is not None:
-                my_score  = self.team_scores.get(my, 0)
-                opp_score = self.team_scores.get(1 - my, 0)
-                if my_score > opp_score:      result = "win"
-                elif opp_score > my_score:    result = "loss"
-                else: result = "win" if winner == my else "loss"
+            if not self._observe_result(event, inner):
                 self.signals.log_event.emit(
-                    f"MatchEnded → {result.upper()} ({my_score}-{opp_score})"
-                    f"{' [ff/forfait]' if my_score + opp_score == 0 else ''}")
-                self.signals.match_result.emit("__auto__" + result)
-                self._match_result_saved = True
-            else:
-                self.signals.log_event.emit(
-                    f"MatchEnded ignoré — my_team={my} winner={winner}")
-            self.my_team        = None
-            self._match_started = False
-            self.signals.game_phase_changed.emit("lobby")
+                    "MatchEnded sans nouveau résultat — déjà enregistré,"
+                    " match non démarré ou identité/gagnant inconnus")
+            # Un événement tardif d'un ancien GUID ne vide pas la nouvelle
+            # partie. Son rapport utilise le contexte retenu par le tracker.
+            if inner.get("MatchGuid") == self._result_tracker.active_guid:
+                self.my_team = None
+                self._match_started = False
+                self.signals.game_phase_changed.emit("lobby")
 
         elif event == "MatchDestroyed":
-            if (not self._match_result_saved and self._match_started
-                    and self._had_opponent):
-                my = self.my_team or self._last_known_my_team
-                if my is not None and self.team_scores:
-                    my_score  = self.team_scores.get(my, 0)
-                    opp_score = self.team_scores.get(1 - my, 0)
-                    if my_score != opp_score:
-                        result = "win" if my_score > opp_score else "loss"
-                        self.signals.log_event.emit(
-                            f"MatchDestroyed (sans MatchEnded) → {result.upper()}"
-                            f" ({my_score}-{opp_score})")
-                        self.signals.match_result.emit("__auto__" + result)
-                    else:
-                        self.signals.log_event.emit(
-                            "MatchDestroyed sans MatchEnded — score nul, résultat ignoré")
-                else:
-                    self.signals.log_event.emit(
-                        "MatchDestroyed sans MatchEnded — équipe inconnue, résultat ignoré")
+            self._observe_result(event, inner)
+            guid = inner.get("MatchGuid", "")
+            if guid and guid != self._result_tracker.active_guid:
+                return
+            if not self._match_result_saved and self._match_started:
+                self.signals.log_event.emit(
+                    "Départ sans gagnant confirmé — résultat indéterminé"
+                    " (aucune déduction à partir du score)")
             self.my_team              = None
             self._last_known_my_team  = None
             self._prev_tgt_stats      = {}
@@ -397,9 +348,76 @@ class MatchService:
             self._match_started       = False
             self._had_opponent        = False
             self.current_players         = []
-            self._current_player_names   = ()
+            self._current_player_names   = frozenset()
             self.signals.players_updated.emit([])
             self.signals.game_phase_changed.emit("lobby")
 
+        elif event == "ReplayCreated":
+            self._observe_result(event, inner)
+
         elif event in ("PodiumStart", "GoalReplayStart"):
             pass
+
+    def _detect_local_player(self, players):
+        """Identify a configured/remembered account without guessing its team.
+
+        Target is the spectator POV; Boost/Speed and platform membership do
+        not identify the local player. Require a unique name or PrimaryId.
+        """
+        configured = str(self.config.get("username") or "").strip()
+        known_id = (self.detected_player_primary_id or
+                    self.config.get("last_detected_primary_id") or "")
+        known_name = (configured or self.detected_player_name or
+                      self.config.get("last_detected_name") or "").strip().casefold()
+        candidates = []
+        if known_id and not configured:
+            candidates = [p for p in players if p.get("PrimaryId") == known_id]
+        if not candidates and known_name:
+            platform = self.config.get("platform", "epic").lower()
+            prefix = {"epic": "Epic", "steam": "Steam", "ps4": "PS4",
+                      "xbox": "XboxOne", "switch": "Switch"}.get(platform, "Epic")
+            for p in players:
+                pid = str(p.get("PrimaryId") or "")
+                parts = pid.split("|")
+                name_matches = str(p.get("Name") or "").strip().casefold() == known_name
+                id_matches = (pid.casefold() == known_name or
+                              (len(parts) >= 2 and parts[0] == prefix and
+                               parts[1].casefold() == known_name))
+                if name_matches or id_matches:
+                    candidates.append(p)
+        # Duplicate display names, bots and spectating are deliberately not
+        # assigned an arbitrary team. A known ID resolves duplicate names.
+        if len(candidates) > 1 and known_id:
+            candidates = [p for p in candidates if p.get("PrimaryId") == known_id]
+        if len(candidates) != 1:
+            return
+        player = candidates[0]
+        team = team_number(player.get("TeamNum"))
+        if team is None:
+            return
+        self.my_team = self._last_known_my_team = team
+        self.detected_player_name = str(player.get("Name") or "")
+        self.detected_player_primary_id = str(player.get("PrimaryId") or "")
+        self.signals.player_detected.emit(self.detected_player_name, team)
+        self.signals.player_detected_with_id.emit(
+            self.detected_player_name, team, self.detected_player_primary_id)
+
+    def _observe_result(self, event, data):
+        my_team = self.my_team
+        if my_team is None:
+            my_team = self._last_known_my_team
+        report = self._result_tracker.observe(
+            event, data, my_team, self.detected_player_name,
+            self.detected_player_primary_id)
+        if report is None:
+            return False
+        if report["match_guid"] == self._result_tracker.active_guid:
+            self._match_result_saved = True
+        score = f"{report['my_score']}-{report['opp_score']}"
+        self.signals.log_event.emit(
+            f"{report['result_source']} → {report['result'].upper()} ({score})")
+        if hasattr(self.signals, "match_completed"):
+            self.signals.match_completed.emit(report)
+        else:
+            self.signals.match_result.emit("__auto__" + report["result"])
+        return True

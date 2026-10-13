@@ -1,0 +1,757 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RL Tracker — Neon Overlay</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: transparent;
+    font-family: 'Rajdhani', sans-serif;
+    overflow: hidden;
+    width: 320px;
+  }
+
+  /* ── Variables ─────────────────────────────────── */
+  :root {
+    --blue:   #00C8FF;
+    --violet: #8B5CF6;
+    --pink:   #F472B6;
+    --green:  #39FF14;
+    --gold:   #FFD700;
+    --red:    #FF3366;
+    --bg:     rgba(5, 7, 15, 0.88);
+    --border: rgba(0, 200, 255, 0.25);
+    --glow-blue: 0 0 8px #00C8FF, 0 0 20px rgba(0,200,255,0.4);
+    --glow-violet: 0 0 8px #8B5CF6, 0 0 20px rgba(139,92,246,0.4);
+    --glow-green: 0 0 6px #39FF14, 0 0 18px rgba(57,255,20,0.4);
+    --glow-red:   0 0 8px #FF3366, 0 0 20px rgba(255,51,102,0.4);
+    --glow-gold:  0 0 8px #FFD700, 0 0 20px rgba(255,215,0,0.3);
+  }
+
+  /* ── Scanlines texture ─────────────────────────── */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 2px,
+      rgba(0,0,0,0.07) 2px,
+      rgba(0,0,0,0.07) 4px
+    );
+    pointer-events: none;
+    z-index: 999;
+  }
+
+  /* ── Container principal ───────────────────────── */
+  #overlay {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 8px;
+    width: 320px;
+  }
+
+  /* ── Animation slide-in depuis la gauche ────────── */
+  @keyframes slideIn {
+    from { transform: translateX(-120%); opacity: 0; }
+    to   { transform: translateX(0);    opacity: 1; }
+  }
+  @keyframes slideOut {
+    from { transform: translateX(0);    opacity: 1; }
+    to   { transform: translateX(-120%); opacity: 0; }
+  }
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(-6px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50%       { opacity: 0.55; }
+  }
+  @keyframes borderGlow {
+    0%, 100% { border-color: rgba(0,200,255,0.3); box-shadow: 0 0 12px rgba(0,200,255,0.15); }
+    50%       { border-color: rgba(139,92,246,0.5); box-shadow: 0 0 18px rgba(139,92,246,0.25); }
+  }
+  @keyframes scanMove {
+    0%   { transform: translateY(-100%); }
+    100% { transform: translateY(400px); }
+  }
+  @keyframes resultPop {
+    0%   { transform: scale(0.6) translateX(-40px); opacity: 0; }
+    60%  { transform: scale(1.06) translateX(0);   opacity: 1; }
+    100% { transform: scale(1)    translateX(0);   opacity: 1; }
+  }
+  @keyframes shimmer {
+    0%   { background-position: -200% center; }
+    100% { background-position:  200% center; }
+  }
+  @keyframes numberFlip {
+    0%   { transform: translateY(-10px); opacity: 0; }
+    100% { transform: translateY(0);     opacity: 1; }
+  }
+  @keyframes streakBounce {
+    0%   { transform: scale(1); }
+    30%  { transform: scale(1.2); }
+    60%  { transform: scale(0.95); }
+    100% { transform: scale(1); }
+  }
+
+  /* ── Card de base ──────────────────────────────── */
+  .card {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    position: relative;
+    overflow: hidden;
+    animation: borderGlow 4s ease-in-out infinite;
+  }
+  .card::after {
+    content: '';
+    position: absolute;
+    top: 0; left: -100%;
+    width: 60px; height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(0,200,255,0.06), transparent);
+    animation: scanMove 6s linear infinite;
+  }
+
+  /* Barre de couleur gauche */
+  .card::before {
+    content: '';
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: 2px;
+    background: linear-gradient(180deg, var(--blue), var(--violet));
+    box-shadow: var(--glow-blue);
+  }
+
+  /* ── Section rang + MMR ───────────────────────── */
+  #rank-card {
+    padding: 10px 14px 10px 16px;
+    animation: slideIn 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .rank-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  #rank-icon {
+    width: 44px;
+    height: 44px;
+    object-fit: contain;
+    filter: drop-shadow(0 0 6px rgba(0,200,255,0.5));
+    flex-shrink: 0;
+    transition: filter 0.4s;
+  }
+  #rank-icon.loading {
+    opacity: 0.3;
+  }
+
+  .rank-info {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .rank-label {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    color: var(--blue);
+    text-shadow: var(--glow-blue);
+    text-transform: uppercase;
+    margin-bottom: 1px;
+  }
+
+  #rank-name {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 13px;
+    font-weight: 900;
+    color: #fff;
+    text-shadow: 0 0 10px rgba(255,255,255,0.4);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .mmr-row {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    margin-top: 3px;
+  }
+
+  #mmr-value {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 22px;
+    font-weight: 900;
+    color: var(--gold);
+    text-shadow: var(--glow-gold);
+    line-height: 1;
+    transition: all 0.3s;
+  }
+  #mmr-value.changed {
+    animation: numberFlip 0.35s ease-out;
+  }
+
+  #mmr-delta {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 11px;
+    font-weight: 700;
+    transition: all 0.3s;
+    opacity: 0;
+  }
+  #mmr-delta.positive {
+    color: var(--green);
+    text-shadow: var(--glow-green);
+    opacity: 1;
+  }
+  #mmr-delta.negative {
+    color: var(--red);
+    text-shadow: var(--glow-red);
+    opacity: 1;
+  }
+
+  .mmr-label {
+    font-size: 9px;
+    color: rgba(255,255,255,0.35);
+    letter-spacing: 1.5px;
+    font-weight: 600;
+    text-transform: uppercase;
+    align-self: center;
+  }
+
+  /* ── Section stats W/L ────────────────────────── */
+  #stats-card {
+    padding: 8px 14px 8px 16px;
+    animation: slideIn 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.05s both;
+  }
+
+  .stats-row {
+    display: flex;
+    align-items: center;
+    gap: 0;
+  }
+
+  .stat-block {
+    flex: 1;
+    text-align: center;
+  }
+
+  .stat-num {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 18px;
+    font-weight: 900;
+    line-height: 1;
+    transition: all 0.3s;
+  }
+  .stat-num.changed {
+    animation: numberFlip 0.35s ease-out;
+  }
+  #wins-num  { color: var(--green); text-shadow: var(--glow-green); }
+  #losses-num{ color: var(--red);   text-shadow: var(--glow-red); }
+
+  .stat-label {
+    font-size: 8px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    color: rgba(255,255,255,0.35);
+    text-transform: uppercase;
+    margin-top: 1px;
+  }
+
+  .stat-divider {
+    width: 1px;
+    height: 28px;
+    background: linear-gradient(180deg, transparent, var(--border), transparent);
+    margin: 0 8px;
+  }
+
+  .winrate-block {
+    flex: 1.4;
+    text-align: center;
+  }
+  #wr-num {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 15px;
+    font-weight: 900;
+    background: linear-gradient(90deg, var(--blue), var(--violet));
+    background-size: 200% auto;
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    animation: shimmer 3s linear infinite;
+  }
+
+  /* Streak */
+  #streak-block {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 8px;
+    border-radius: 4px;
+    margin-left: auto;
+    transition: all 0.3s;
+  }
+  #streak-block.win-streak {
+    background: rgba(57, 255, 20, 0.08);
+    border: 1px solid rgba(57, 255, 20, 0.2);
+  }
+  #streak-block.loss-streak {
+    background: rgba(255, 51, 102, 0.08);
+    border: 1px solid rgba(255, 51, 102, 0.2);
+  }
+  #streak-block.hidden { opacity: 0; }
+
+  #streak-icon { font-size: 11px; }
+  #streak-val {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 11px;
+    font-weight: 900;
+  }
+  #streak-block.win-streak  #streak-val { color: var(--green); text-shadow: var(--glow-green); }
+  #streak-block.loss-streak #streak-val { color: var(--red);   text-shadow: var(--glow-red); }
+  #streak-label {
+    font-size: 8px;
+    font-weight: 600;
+    letter-spacing: 1px;
+    color: rgba(255,255,255,0.4);
+    text-transform: uppercase;
+  }
+
+  /* ── Section joueurs ──────────────────────────── */
+  #players-card {
+    padding: 8px 14px 8px 16px;
+    animation: slideIn 0.6s cubic-bezier(0.22, 1, 0.36, 1) 0.1s both;
+    display: none;
+  }
+  #players-card.visible { display: block; }
+
+  .players-header {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 8px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    color: var(--violet);
+    text-shadow: var(--glow-violet);
+    text-transform: uppercase;
+    margin-bottom: 5px;
+  }
+
+  .team-section { margin-bottom: 4px; }
+
+  .team-label {
+    font-size: 8px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    margin-bottom: 2px;
+  }
+  .team-blue   .team-label { color: var(--blue); }
+  .team-orange .team-label { color: #FF8C00; }
+
+  .player-row {
+    font-size: 11px;
+    font-weight: 600;
+    color: rgba(255,255,255,0.8);
+    padding: 1px 0;
+    letter-spacing: 0.3px;
+    animation: fadeIn 0.3s ease-out both;
+  }
+  .team-blue   .player-row::before { content: '▸ '; color: var(--blue); }
+  .team-orange .player-row::before { content: '▸ '; color: #FF8C00; }
+
+  /* ── Overlay résultat ─────────────────────────── */
+  #result-banner {
+    display: none;
+    padding: 10px 14px 10px 16px;
+    animation: resultPop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  }
+  #result-banner.visible { display: block; }
+  #result-banner.win::before  { background: linear-gradient(180deg, var(--green),  #00a8ff); }
+  #result-banner.loss::before { background: linear-gradient(180deg, var(--red),    #8B00FF); }
+
+  .result-inner {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  #result-icon {
+    font-size: 26px;
+    line-height: 1;
+    animation: streakBounce 0.6s ease-out 0.3s both;
+  }
+
+  .result-text-block {}
+  #result-word {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 20px;
+    font-weight: 900;
+    line-height: 1;
+  }
+  #result-banner.win  #result-word { color: var(--green); text-shadow: var(--glow-green); }
+  #result-banner.loss #result-word { color: var(--red);   text-shadow: var(--glow-red); }
+
+  #result-sub {
+    font-size: 9px;
+    font-weight: 600;
+    letter-spacing: 1.5px;
+    color: rgba(255,255,255,0.4);
+    text-transform: uppercase;
+    margin-top: 1px;
+  }
+
+  #result-mmr-change {
+    margin-left: auto;
+    font-family: 'Orbitron', sans-serif;
+    font-size: 16px;
+    font-weight: 900;
+  }
+  #result-banner.win  #result-mmr-change { color: var(--green); text-shadow: var(--glow-green); }
+  #result-banner.loss #result-mmr-change { color: var(--red);   text-shadow: var(--glow-red); }
+
+  /* ── Dot de connexion ─────────────────────────── */
+  #connection-dot {
+    position: fixed;
+    bottom: 8px;
+    left: 10px;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 8px;
+    color: rgba(255,255,255,0.2);
+    letter-spacing: 1px;
+  }
+  #dot {
+    width: 5px; height: 5px;
+    border-radius: 50%;
+    background: #555;
+    transition: background 0.4s, box-shadow 0.4s;
+  }
+  #dot.connected    { background: var(--green); box-shadow: var(--glow-green); animation: pulse 2s infinite; }
+  #dot.disconnected { background: var(--red);   box-shadow: var(--glow-red); }
+
+</style>
+</head>
+<body>
+<div id="overlay">
+
+  <!-- ── Résultat victoire/défaite (temporaire) ── -->
+  <div class="card" id="result-banner">
+    <div class="result-inner">
+      <div id="result-icon">🏆</div>
+      <div class="result-text-block">
+        <div id="result-word">VICTORY</div>
+        <div id="result-sub">Match terminé</div>
+      </div>
+      <div id="result-mmr-change">+18</div>
+    </div>
+  </div>
+
+  <!-- ── Rang + MMR ── -->
+  <div class="card" id="rank-card">
+    <div class="rank-row">
+      <img id="rank-icon" src="" alt="rank" class="loading">
+      <div class="rank-info">
+        <div class="rank-label">Rang actuel</div>
+        <div id="rank-name">—</div>
+        <div class="mmr-row">
+          <div id="mmr-value">—</div>
+          <div class="mmr-label">MMR</div>
+          <div id="mmr-delta"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Stats W/L ── -->
+  <div class="card" id="stats-card">
+    <div class="stats-row">
+      <div class="stat-block">
+        <div id="wins-num" class="stat-num">0</div>
+        <div class="stat-label">Wins</div>
+      </div>
+      <div class="stat-divider"></div>
+      <div class="stat-block">
+        <div id="losses-num" class="stat-num">0</div>
+        <div class="stat-label">Losses</div>
+      </div>
+      <div class="stat-divider"></div>
+      <div class="winrate-block">
+        <div id="wr-num" class="stat-num">0%</div>
+        <div class="stat-label">Win Rate</div>
+      </div>
+      <div class="stat-divider"></div>
+      <div id="streak-block" class="hidden">
+        <span id="streak-icon">🔥</span>
+        <span id="streak-val">0</span>
+        <span id="streak-label">streak</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Joueurs du match ── -->
+  <div class="card" id="players-card">
+    <div class="players-header">⬡ Joueurs en match</div>
+    <div id="players-list"></div>
+  </div>
+
+</div>
+
+<!-- Dot connexion -->
+<div id="connection-dot">
+  <div id="dot" class="disconnected"></div>
+  <span id="conn-label">OFFLINE</span>
+</div>
+
+<script>
+  const PORT = 49124;
+  const BASE = `http://localhost:${PORT}`;
+
+  // ── Éléments DOM ──────────────────────────────
+  const $ = id => document.getElementById(id);
+
+  // ── State ──────────────────────────────────────
+  let state = {
+    wins: 0, losses: 0, winrate: 0,
+    streak_val: 0, streak_type: '',
+    mmr: null, mmr_change: 0,
+    rank: '', tier_id: 0,
+    players: []
+  };
+
+  let resultTimer = null;
+
+  // ── Cache base64 des icônes de rang ───────────
+  let rankImgCache = {};
+  let pendingTierId = null;   // tier_id reçu avant que le cache soit prêt
+
+  function applyRankIcon(tier_id) {
+    const src = rankImgCache[String(tier_id)];
+    if (!src) {
+      // Cache pas encore prêt — on mémorise pour l'appliquer dès qu'il arrive
+      pendingTierId = tier_id;
+      return;
+    }
+    const img = $('rank-icon');
+    if (img.getAttribute('data-tid') !== String(tier_id)) {
+      img.src = src;
+      img.setAttribute('data-tid', String(tier_id));
+      img.classList.remove('loading');
+    }
+  }
+
+  fetch(`${BASE}/ranks_all`)
+    .then(r => r.json())
+    .then(data => {
+      rankImgCache = data;
+      // Applique l'icône en attente si les stats sont déjà arrivées
+      const tid = pendingTierId !== null ? pendingTierId : state.tier_id;
+      applyRankIcon(tid);
+    })
+    .catch(() => {});
+
+  // ── Helpers d'animation ───────────────────────
+  function animateNum(el, newVal) {
+    if (el.textContent !== String(newVal)) {
+      el.classList.remove('changed');
+      void el.offsetWidth;
+      el.textContent = newVal;
+      el.classList.add('changed');
+    }
+  }
+
+  // ── Mise à jour du rang ────────────────────────
+  function updateRank(tier_id, rank_name, mmr, mmr_change) {
+    applyRankIcon(tier_id);
+
+    // Nom du rang
+    const nameEl = $('rank-name');
+    if (nameEl.textContent !== rank_name && rank_name) {
+      nameEl.textContent = rank_name;
+    }
+
+    // MMR
+    const mmrEl = $('mmr-value');
+    if (mmr !== null && mmr !== undefined) {
+      animateNum(mmrEl, mmr);
+    }
+
+    // Delta MMR
+    const deltaEl = $('mmr-delta');
+    if (mmr_change > 0) {
+      deltaEl.textContent = `+${mmr_change}`;
+      deltaEl.className = 'positive';
+    } else if (mmr_change < 0) {
+      deltaEl.textContent = String(mmr_change);
+      deltaEl.className = 'negative';
+    } else {
+      deltaEl.className = '';
+    }
+  }
+
+  // ── Mise à jour des stats ──────────────────────
+  function updateStats(data) {
+    animateNum($('wins-num'),   data.wins);
+    animateNum($('losses-num'), data.losses);
+    $('wr-num').textContent = `${data.winrate}%`;
+
+    // Streak
+    const sb = $('streak-block');
+    if (data.streak_val > 1 && data.streak_type) {
+      sb.className = data.streak_type === 'win' ? 'win-streak' : 'loss-streak';
+      $('streak-icon').textContent = data.streak_type === 'win' ? '🔥' : '💀';
+      $('streak-val').textContent  = data.streak_val;
+      if (data.streak_val !== state.streak_val) {
+        sb.style.animation = 'none';
+        void sb.offsetWidth;
+        sb.style.animation = 'streakBounce 0.6s ease-out';
+      }
+    } else {
+      sb.className = 'hidden';
+    }
+  }
+
+  // ── Mise à jour des joueurs ────────────────────
+  function updatePlayers(players) {
+    const card = $('players-card');
+    const list = $('players-list');
+
+    if (!players || players.length === 0) {
+      card.classList.remove('visible');
+      return;
+    }
+
+    card.classList.add('visible');
+    list.innerHTML = '';
+
+    const blues   = players.filter(p => p.TeamNum === 0);
+    const oranges = players.filter(p => p.TeamNum === 1);
+
+    [['team-blue', '🔵 BLUE', blues], ['team-orange', '🟠 ORANGE', oranges]].forEach(([cls, label, team]) => {
+      if (!team.length) return;
+      const sec = document.createElement('div');
+      sec.className = `team-section ${cls}`;
+      const tl = document.createElement('div');
+      tl.className = 'team-label';
+      tl.textContent = label;
+      sec.appendChild(tl);
+      team.forEach((p, i) => {
+        const row = document.createElement('div');
+        row.className = 'player-row';
+        row.style.animationDelay = `${i * 0.06}s`;
+        row.textContent = p.Name || '?';
+        sec.appendChild(row);
+      });
+      list.appendChild(sec);
+    });
+  }
+
+  // ── Affichage du résultat ──────────────────────
+  function showResult(result, mmr_change) {
+    const banner = $('result-banner');
+    const isWin  = result === 'win';
+
+    // Reset animation
+    banner.classList.remove('visible', 'win', 'loss');
+    void banner.offsetWidth;
+
+    $('result-icon').textContent   = isWin ? '🏆' : '💔';
+    $('result-word').textContent   = isWin ? 'VICTORY' : 'DEFEAT';
+    $('result-sub').textContent    = isWin ? 'Match remporté !' : 'Meilleure chance !';
+
+    const changeEl = $('result-mmr-change');
+    if (mmr_change !== undefined && mmr_change !== 0) {
+      changeEl.textContent = mmr_change > 0 ? `+${mmr_change}` : String(mmr_change);
+      changeEl.style.display = '';
+    } else {
+      changeEl.style.display = 'none';
+    }
+
+    banner.classList.add('visible', isWin ? 'win' : 'loss');
+
+    if (resultTimer) clearTimeout(resultTimer);
+    resultTimer = setTimeout(() => {
+      banner.style.animation = 'slideOut 0.4s cubic-bezier(0.55, 0, 1, 0.45) forwards';
+      setTimeout(() => {
+        banner.classList.remove('visible', 'win', 'loss');
+        banner.style.animation = '';
+      }, 400);
+    }, 6000);
+  }
+
+  // ── Connexion SSE ──────────────────────────────
+  let evtSource = null;
+  let reconnectDelay = 1000;
+
+  function connect() {
+    if (evtSource) { evtSource.close(); evtSource = null; }
+
+    evtSource = new EventSource(`${BASE}/events`);
+
+    evtSource.onopen = () => {
+      $('dot').className = 'connected';
+      $('conn-label').textContent = 'LIVE';
+      reconnectDelay = 1000;
+    };
+
+    evtSource.addEventListener('stats', e => {
+      try {
+        const data = JSON.parse(e.data);
+        updateRank(data.tier_id, data.rank, data.mmr, data.mmr_change);
+        updateStats(data);
+        state = { ...state, ...data };
+      } catch(err) {}
+    });
+
+    evtSource.addEventListener('result', e => {
+      try {
+        const data = JSON.parse(e.data);
+        showResult(data.result, data.mmr_change);
+        // Màj stats immédiatement après un résultat
+        updateRank(data.tier_id, data.rank, data.mmr, data.mmr_change);
+        updateStats(data);
+        state = { ...state, ...data };
+      } catch(err) {}
+    });
+
+    evtSource.addEventListener('players', e => {
+      try {
+        const data = JSON.parse(e.data);
+        updatePlayers(data.players || []);
+      } catch(err) {}
+    });
+
+    evtSource.onerror = () => {
+      $('dot').className = 'disconnected';
+      $('conn-label').textContent = 'OFFLINE';
+      evtSource.close();
+      evtSource = null;
+      reconnectDelay = Math.min(reconnectDelay * 1.5, 15000);
+      setTimeout(connect, reconnectDelay);
+    };
+  }
+
+  // ── Fetch initial ──────────────────────────────
+  fetch(`${BASE}/stats`)
+    .then(r => r.json())
+    .then(data => {
+      updateRank(data.tier_id, data.rank, data.mmr, data.mmr_change);
+      updateStats(data);
+      state = { ...state, ...data };
+    })
+    .catch(() => {});
+
+  // ── Démarrage ──────────────────────────────────
+  connect();
+</script>
+</body>
+</html>

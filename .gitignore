@@ -1,0 +1,16 @@
+# Généré / compilé
+__pycache__/
+*.pyc
+build/
+dist/
+*.exe
+*.zip
+
+# Secrets et jetons (ne jamais publier)
+.env
+.token_store.json
+rl_tokens.json
+raw_*.json
+
+# Notes de check-up internes
+CHECKUP_*.md

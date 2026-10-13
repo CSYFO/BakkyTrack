@@ -15,9 +15,13 @@ from .playerid import PlayerID
 
 # Constants
 BASE_URL = "https://api.rlpp.psynet.gg/rpc"
-GAME_VERSION = "260506.26700.517210"
-FEATURE_SET = "PrimeUpdate58_1"
-PSY_BUILD_ID = "-1652286008"
+# Doivent suivre chaque mise à jour de Rocket League, sinon PsyNet répond
+# « VersionMismatch ». Relevées dans
+# Documents\My Games\Rocket League\TAGame\Logs\Launch.log
+# (GPsyonixBuildID / Using feature set / BuildID).
+GAME_VERSION = "260811.1257.524913"
+FEATURE_SET = "PrimeUpdate59_1"
+PSY_BUILD_ID = "-204179477"
 PSY_SIG_KEY = "c338bd36fb8c42b1a431d30add939fc7"
 PING_INTERVAL = 20.0  # seconds
 PONG_TIMEOUT = 10.0   # seconds

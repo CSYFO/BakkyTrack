@@ -165,7 +165,8 @@ class _CompactCard(_GlassCard):
         self.v_losses.setText(str(d.get("losses", 0)))
         if sv > 0:
             clr = C_GREEN if st == "win" else C_ORG
-            self.v_stk.setText(f"{'+'if st=='win'else'-'}{sv}")
+            prefix = "🔥 " if (st == "win" and sv >= 3) else ("❄️ " if (st == "loss" and sv >= 3) else ("+" if st == "win" else "-"))
+            self.v_stk.setText(f"{prefix}{sv}")
             self.v_stk.setStyleSheet(
                 f"color:{clr};font-size:16px;font-weight:700;background:transparent;")
         else:

@@ -3,7 +3,7 @@ import sys, time, urllib.parse
 from PyQt6.QtGui import QCursor, QColor
 from PyQt6.QtCore import Qt, QTimer, pyqtSignal, QUrl
 from PyQt6.QtWidgets import (
-    QMainWindow, QWidget, QVBoxLayout, QHBoxLayout,
+    QApplication, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout,
     QLabel, QPushButton, QFrame,
 )
 from PyQt6.QtGui import QDesktopServices
@@ -11,13 +11,15 @@ from style import C_BG3, C_BLUE, C_ORG, C_TEXT, C_MUTE, card, lbl
 from overlay_widgets import _GlassCard
 from utils import enforce_topmost
 from config import platform_from_id, id_from_primary_id, PLATFORM_SLUGS
-
+from services.developer_watch import account_key, parse_developer_accounts
 
 class PlayersOverlayWindow(QMainWindow):
-    def __init__(self, sound=None, db=None):
+    def __init__(self, sound=None, db=None, signals=None, config=None):
         super().__init__()
         self._sound = sound
         self._db = db
+        self._signals = signals
+        self._config = config
         self.setWindowFlags(
             Qt.WindowType.FramelessWindowHint |
             Qt.WindowType.WindowStaysOnTopHint |
@@ -56,10 +58,16 @@ class PlayersOverlayWindow(QMainWindow):
         self._card.mouseReleaseEvent = lambda e: None
         self._topmost_timer = QTimer(self)
         self._topmost_timer.timeout.connect(self._enforce_topmost)
-        self._topmost_timer.start(2000)
-        self._refresh_timer = QTimer(self)
-        self._refresh_timer.timeout.connect(lambda: self.update_players(self._players))
+        self._topmost_timer.setInterval(2000)
+        
+        if self._signals:
+            self._signals.mmr_updated.connect(self._on_mmr_updated)
+            self._signals.encounters_updated.connect(self._on_mmr_updated)
         self._refresh_empty()
+
+    def _on_mmr_updated(self):
+        if self.isVisible():
+            self.update_players(self._players)
 
     def _mouse_press(self, e):
         if e.button() == Qt.MouseButton.LeftButton:
@@ -71,11 +79,12 @@ class PlayersOverlayWindow(QMainWindow):
 
     def showEvent(self, e):
         super().showEvent(e); self._enforce_topmost()
-        self._refresh_timer.start(1500)
+        self._topmost_timer.start()
+        self.update_players(self._players)
         
     def hideEvent(self, e):
+        self._topmost_timer.stop()
         super().hideEvent(e)
-        self._refresh_timer.stop()
 
     def _enforce_topmost(self):
         enforce_topmost(self)
@@ -96,11 +105,20 @@ class PlayersOverlayWindow(QMainWindow):
     _URL_SLUG = PLATFORM_SLUGS
 
     def update_players(self, players):
-        self._players = players; self._clear_plist()
+        self._players = players
+        if not self.isVisible():
+            return
+        self._clear_plist()
         if not players:
             e = QLabel("Aucun match en cours")
             e.setStyleSheet(f"color:{C_MUTE};font-size:9px;background:transparent;")
             e.setAlignment(Qt.AlignmentFlag.AlignCenter); self._plist.addWidget(e); self.adjustSize(); return
+        # Un seul snapshot du cache pour tout le rebuild : la propriété recopie
+        # le dict sous verrou, l'appeler par joueur coûtait N copies + N prises
+        # de verrou disputées avec les workers réseau.
+        stats_cache = self._sound.ingame_stats_cache if self._sound else {}
+        developer_accounts = parse_developer_accounts(
+            self._config.get("developer_accounts", "") if self._config else "")
         blues   = [p for p in players if p.get("TeamNum") == 0]
         oranges = [p for p in players if p.get("TeamNum") == 1]
         for team_name, team_color, team_players in [("🔵  BLUE", C_BLUE, blues), ("🟠  ORANGE", C_ORG, oranges)]:
@@ -116,17 +134,17 @@ class PlayersOverlayWindow(QMainWindow):
                 user_id    = raw_id if platform == "steam" else name
                 
                 is_smurf = False
-                if self._sound:
-                    entry = self._sound.ingame_stats_cache.get(primary_id)
-                    if entry and entry.get("status") == "ok":
-                        is_smurf = entry.get("is_smurf", False)
+                entry = stats_cache.get(primary_id)
+                if entry and entry.get("status") == "ok":
+                    is_smurf = entry.get("is_smurf", False)
                 smurf_icon = " ⚠️ Smurf?" if is_smurf else ""
+                developer_icon = " ★ DEV CONNU" if account_key(primary_id) in developer_accounts else ""
                 
                 record_str = ""
                 if self._db:
-                    rec = self._db.get_encounter_record(name)
-                    vs_total = rec["vs_wins"] + rec["vs_losses"]
-                    with_total = rec["with_wins"] + rec["with_losses"]
+                    rec = self._db.get_cached_encounter_record(name)
+                    vs_total = rec.get("vs_wins", 0) + rec.get("vs_losses", 0)
+                    with_total = rec.get("with_wins", 0) + rec.get("with_losses", 0)
                     if vs_total > 0 or with_total > 0:
                         parts = []
                         if vs_total > 0:
@@ -135,10 +153,15 @@ class PlayersOverlayWindow(QMainWindow):
                             parts.append(f"with:{rec['with_wins']}V-{rec['with_losses']}D")
                         record_str = f" [{', '.join(parts)}]"
                 
-                pb = QPushButton(name + smurf_icon + record_str)
+                pb = QPushButton(name + developer_icon + smurf_icon + record_str)
                 pb.setCursor(QCursor(Qt.CursorShape.PointingHandCursor))
                 pb.setStyleSheet(f"QPushButton{{background:transparent;color:{team_color};border:none;text-align:left;font-size:12px;font-weight:700;padding:2px 6px;letter-spacing:0.3px;}}QPushButton:hover{{color:{C_TEXT};background:{C_BG3};border-radius:3px;}}")
                 pb.clicked.connect(lambda _, uid=user_id, pl=platform: self._open_profile(uid, pl))
+                if primary_id:
+                    pb.setToolTip(f"{primary_id}\nClic droit : copier l'identifiant")
+                    pb.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+                    pb.customContextMenuRequested.connect(
+                        lambda _, pid=primary_id: QApplication.clipboard().setText(pid))
                 self._plist.addWidget(pb)
         self.adjustSize()
 

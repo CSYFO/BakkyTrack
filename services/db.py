@@ -7,11 +7,13 @@ from config import BASE_DIR
 class DatabaseService:
     """Service SQLite avec connexion persistante (check_same_thread=False + lock)."""
 
-    def __init__(self):
+    def __init__(self, db_path=None):
         db_dir = os.path.join(os.environ.get('LOCALAPPDATA', BASE_DIR), "BakkyTrack")
         os.makedirs(db_dir, exist_ok=True)
-        self.db_path = os.path.join(db_dir, "historique.db")
+        self.db_path = db_path or os.path.join(db_dir, "historique.db")
         self._lock = threading.Lock()
+        self._encounter_cache = {}
+        self._encounter_cache_lock = threading.Lock()
         self._conn = sqlite3.connect(self.db_path, check_same_thread=False)
         self._conn.execute("PRAGMA journal_mode=WAL")
         self._conn.execute("PRAGMA synchronous=NORMAL")
@@ -44,7 +46,67 @@ class DatabaseService:
                 )
             ''')
             c.execute('CREATE INDEX IF NOT EXISTS idx_player_name ON player_encounters (player_name)')
+            c.execute('CREATE INDEX IF NOT EXISTS idx_match_history_time ON match_history (timestamp DESC)')
+            columns = {r[1] for r in c.execute('PRAGMA table_info(match_history)')}
+            if 'match_guid' not in columns:
+                c.execute('ALTER TABLE match_history ADD COLUMN match_guid TEXT')
+            c.execute('CREATE UNIQUE INDEX IF NOT EXISTS idx_match_guid ON match_history (match_guid)')
             self._conn.commit()
+
+    def add_match_report(self, report):
+        """Sauve résultat et rencontres ensemble, sans dépendre du réseau MMR."""
+        names = []
+        with self._lock, self._conn:
+            cursor = self._conn.execute('''
+                INSERT OR IGNORE INTO match_history
+                (timestamp, playlist, result, my_score, opp_score, mmr_start, mmr_end, mmr_change, match_guid)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ''', (report['ended_at'], report['playlist'], report['result'],
+                  report['my_score'], report['opp_score'], report.get('mmr_start'),
+                  None, None, report['report_id']))
+            if cursor.rowcount == 0:
+                return False
+            for encounter in report.get('encounters', []):
+                name, platform, role = encounter
+                self._conn.execute('''
+                    INSERT INTO player_encounters
+                    (timestamp, player_name, platform, match_result, team)
+                    VALUES (?, ?, ?, ?, ?)
+                ''', (report['ended_at'], name, platform, report['result'], role))
+                names.append(name)
+        for name in names:
+            self.invalidate_encounter_cache(name)
+        return True
+
+    def update_match_mmr(self, report_id, mmr_end, mmr_change):
+        with self._lock, self._conn:
+            self._conn.execute('''
+                UPDATE match_history SET mmr_end = ?, mmr_change = ? WHERE match_guid = ?
+            ''', (mmr_end, mmr_change, report_id))
+
+    def get_cached_encounter_record(self, player_name):
+        """Lecture mémoire seule, utilisable depuis un paint/rebuild Qt."""
+        with self._encounter_cache_lock:
+            return dict(self._encounter_cache.get(player_name, {}))
+
+    def prefetch_encounters(self, player_names):
+        names = list(dict.fromkeys(n for n in player_names if n))
+        if not names:
+            return
+        records = {name: {'vs_wins': 0, 'vs_losses': 0, 'with_wins': 0, 'with_losses': 0}
+                   for name in names}
+        placeholders = ','.join('?' for _ in names)
+        with self._lock:
+            rows = self._conn.execute(f'''
+                SELECT player_name, match_result, team, COUNT(*) FROM player_encounters
+                WHERE player_name IN ({placeholders}) GROUP BY player_name, match_result, team
+            ''', names).fetchall()
+        for name, result, team, count in rows:
+            if team in ('opponent', 'teammate') and result in ('win', 'loss'):
+                key = ('vs_' if team == 'opponent' else 'with_') + ('wins' if result == 'win' else 'losses')
+                records[name][key] = count
+        with self._encounter_cache_lock:
+            self._encounter_cache.update(records)
 
     def add_match(self, playlist: str, result: str, my_score: int, opp_score: int,
                   mmr_start: int, mmr_end: int, mmr_change: int):
@@ -56,13 +118,18 @@ class DatabaseService:
             self._conn.commit()
 
     def get_history(self, limit=50):
+        """Matchs récents, ou historique complet si limit vaut None."""
+        query = '''
+                SELECT timestamp, playlist, result, my_score, opp_score, mmr_start, mmr_end, mmr_change
+                FROM match_history
+                ORDER BY timestamp DESC, id DESC
+            '''
+        params = ()
+        if limit is not None:
+            query += ' LIMIT ?'
+            params = (max(0, int(limit)),)
         with self._lock:
-            c = self._conn.execute('''
-                SELECT timestamp, playlist, result, my_score, opp_score, mmr_start, mmr_end, mmr_change 
-                FROM match_history 
-                ORDER BY timestamp DESC 
-                LIMIT ?
-            ''', (limit,))
+            c = self._conn.execute(query, params)
             rows = c.fetchall()
         return [
             {
@@ -85,9 +152,6 @@ class DatabaseService:
         except Exception as e:
             print(f"[DB] Error recording encounter: {e}")
 
-    _encounter_cache: dict = {}
-    _encounter_cache_lock = threading.Lock()
-
     def invalidate_encounter_cache(self, player_name: str):
         with self._encounter_cache_lock:
             self._encounter_cache.pop(player_name, None)
@@ -100,18 +164,27 @@ class DatabaseService:
         try:
             with self._lock:
                 c = self._conn.execute(
-                    'SELECT match_result, team FROM player_encounters WHERE player_name = ?',
+                    '''SELECT match_result, team, COUNT(*)
+                       FROM player_encounters WHERE player_name = ?
+                       GROUP BY match_result, team''',
                     (player_name,))
                 rows = c.fetchall()
-            for res, team in rows:
+            for res, team, count in rows:
                 if team == "opponent":
-                    if res == "win": stats["vs_wins"] += 1
-                    else: stats["vs_losses"] += 1
+                    if res == "win": stats["vs_wins"] += count
+                    else: stats["vs_losses"] += count
                 elif team == "teammate":
-                    if res == "win": stats["with_wins"] += 1
-                    else: stats["with_losses"] += 1
+                    if res == "win": stats["with_wins"] += count
+                    else: stats["with_losses"] += count
         except Exception as e:
             print(f"[DB] Error querying encounter: {e}")
         with self._encounter_cache_lock:
             self._encounter_cache[player_name] = stats
         return stats
+
+    def close(self):
+        """Libère la base et son journal WAL à la fermeture de l'application."""
+        with self._lock:
+            if self._conn is not None:
+                self._conn.close()
+                self._conn = None

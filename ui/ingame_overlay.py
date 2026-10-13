@@ -4,11 +4,12 @@ from PyQt6.QtCore    import Qt, QPointF, QRectF, QTimer
 from PyQt6.QtWidgets import QMainWindow, QWidget, QLabel, QApplication
 from PyQt6.QtGui     import QPainter, QColor, QFont, QPixmap
 from utils import get_rank_pixmap, get_playlist_pixmap, _PLAYLIST_ID_TO_KEY, enforce_topmost
+from config import PLAYLIST_KEY_TO_ID
 
 
 class InGameMMROverlay(QMainWindow):
-    _PLAYLIST_IDS  = {"1v1": 10, "2v2": 11, "3v3": 13}
-    _RANKED_PL_IDS = [10, 11, 13]
+    _PLAYLIST_IDS  = PLAYLIST_KEY_TO_ID
+    _RANKED_PL_IDS = [10, 11, 13, 61, 27, 28, 29, 30]
     _Y_ORG0            = 0.590
     _ROW_H             = 0.055
     _ORANGE_HEADER_GAP = 0.133
@@ -41,7 +42,7 @@ class InGameMMROverlay(QMainWindow):
         self._refresh_timer.timeout.connect(self._rebuild)
         self._top_timer = QTimer(self)
         self._top_timer.timeout.connect(self._enforce_topmost)
-        self._top_timer.start(2000)
+        self._top_timer.setInterval(2000)
         
         # Cache font family string and styles to avoid reconstructing them in a loop
         self._font_family = "'Rajdhani','Segoe UI Semibold','Arial Narrow',Arial,sans-serif"
@@ -59,12 +60,14 @@ class InGameMMROverlay(QMainWindow):
         self.setGeometry(screen)
         self._container.setGeometry(0, 0, screen.width(), screen.height())
         self._refresh_timer.start(2000)
+        self._top_timer.start()
         self._rebuild()
         self._enforce_topmost()
 
     def hideEvent(self, e):
         super().hideEvent(e)
         self._refresh_timer.stop()
+        self._top_timer.stop()
 
     def _enforce_topmost(self):
         enforce_topmost(self)
@@ -104,7 +107,7 @@ class InGameMMROverlay(QMainWindow):
             pl_key = _PLAYLIST_ID_TO_KEY.get(pl_id, "2v2") if pl_id else None
         else:
             pl_key  = mode
-            pl_stats = all_pls.get(self._PLAYLIST_IDS.get(mode, 11))
+            pl_stats = all_pls.get(self._PLAYLIST_IDS.get(mode))
         if not pl_stats: return 0, pl_key
         return pl_stats.get("tier_id", 0), pl_key
 
@@ -120,10 +123,10 @@ class InGameMMROverlay(QMainWindow):
             all_pls = entry.get("playlists", {})
             mode    = self._rank_mode
             if mode == "best": _, pl_stats = self._best_playlist_stats(all_pls)
-            else: pl_stats = all_pls.get(self._PLAYLIST_IDS.get(mode, 11))
+            else: pl_stats = all_pls.get(self._PLAYLIST_IDS.get(mode))
             if pl_stats:
-                mmr  = pl_stats.get("mmr", 0); peak = pl_stats.get("peak_mmr")
-                if mmr:
+                mmr  = pl_stats.get("mmr"); peak = pl_stats.get("peak_mmr")
+                if mmr is not None:
                     html = f'<span style="{mmr_style}">[{mmr}]</span>'
                     if peak and self._show_peak:
                         html += f'&nbsp;<span style="{peak_style}">peak[{peak}]</span>'

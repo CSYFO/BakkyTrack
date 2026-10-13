@@ -116,7 +116,7 @@ class _SidebarCard(QWidget):
         hdr.setFixedHeight(26)
         hdr_lay = QHBoxLayout(hdr)
         hdr_lay.setContentsMargins(12, 6, 12, 0)
-        title = QLabel("RL TRACKER")
+        title = QLabel("BakkyTrack")
         title.setStyleSheet(
             "color:rgba(26,140,255,0.6);font-size:7px;font-weight:700;"
             "letter-spacing:2px;background:transparent;")

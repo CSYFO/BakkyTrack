@@ -14,10 +14,21 @@ OVERLAY_PORT = 49124
 REFRESH_MS   = 2000
 
 PLAYLIST_NAMES = {
+    "casual": "Casual",
     "1v1": "Ranked Duel 1v1",
     "2v2": "Ranked Doubles 2v2",
     "3v3": "Ranked Standard 3v3",
+    "4v4": "Ranked Quads 4v4",
+    "hoops": "Hoops",
+    "rumble": "Rumble",
+    "dropshot": "Dropshot",
+    "snowday": "Snow Day",
 }
+PLAYLIST_ID_TO_KEY = {
+    0: "casual", 10: "1v1", 11: "2v2", 13: "3v3", 61: "4v4",
+    27: "hoops", 28: "rumble", 29: "dropshot", 30: "snowday",
+}
+PLAYLIST_KEY_TO_ID = {key: pid for pid, key in PLAYLIST_ID_TO_KEY.items()}
 
 # ── Rangs Rocket League (source unique — importé par mmr.py, sound.py) ────
 RANKS = [
@@ -106,6 +117,9 @@ DEFAULT_CONFIG = {
     "freeplay_key":       "key:l",
     "freeplay_delay":     3.0,
     "players_overlay_key": "key:f7",
+    "developer_accounts": "",
+    "sound_developer_detected": True,
+    "snd_file_developer_detected": "",
     "sound_goal_scored":   False,
     "sound_goal_conceded": False,
     "sound_crossbar":      False,
@@ -137,6 +151,8 @@ DEFAULT_CONFIG = {
     "auto_gg_key":                   "key:t",
     "auto_gg_text":                  "gg",
     "auto_gg_delay":                 4.0,
+    "obs_capture_mode":              False,
+    "overlay_always_on_top":         True,   # pin : overlays toujours au premier plan
     "obs_ws_enabled":                False,
     "obs_ws_host":                   "localhost",
     "obs_ws_port":                   4455,
@@ -151,10 +167,25 @@ DEFAULT_CONFIG = {
     "pos_ball_overlay":              [],
     "smurf_detection_enabled":       True,
     "mmr_source":                    "rlapi",
+    # Clé API du serveur Render (header X-API-Key). Doit correspondre à la
+    # variable d'environnement API_KEY du serveur. Vide = pas d'authentification.
+    "render_api_key":                "vQUOCg9hDRci0dpE6VfHZgI2HhkTgDZfhyrw_zKD2Gs",
     "bot_refresh_token": "",
     "bot_account_id": "",
     "bot_account_name": "",
     "github_repo": "dataky/BakkyTrack",
+    # ── Interface ────────────────────────────────────────────────────────
+    "ui_theme":         "light",    # "dark" | "light"
+    "ui_language":      "fr",       # "fr" | "en"
+    "titlebar_handle":  "@Dataky_",
+    "launch_at_startup": False,
+    # Dossier d'installation de Rocket League. Vide = détection automatique
+    # (bibliothèques Steam, manifestes Epic, jeu en cours, scan des disques).
+    "rl_install_path":  "",
+    # Compte reconnu automatiquement en jeu, réutilisé au démarrage suivant.
+    # Effacé par le bouton « Changer de compte ».
+    "last_detected_name":       "",
+    "last_detected_primary_id": "",
 }
 
 
@@ -172,33 +203,49 @@ class Config:
         self._save_timer = None
         self._load()
 
+    @staticmethod
+    def _safe_print(msg: str):
+        """print() qui ne lève jamais (consoles cp1252, stdout absent…)."""
+        try:
+            print(msg)
+        except Exception:
+            pass
+
     def _load(self):
         """Charge la config depuis %LOCALAPPDATA%\\BakkyTrack\\config.json (ou fallback depuis Program Files)."""
+        loaded = None
         try:
-            with open(CONFIG_PATH, encoding="utf-8") as f:
+            # utf-8-sig : un config.json réenregistré par le Bloc-notes ou un
+            # script PowerShell porte un BOM. Lu en "utf-8" strict, le parse
+            # échouait et TOUS les réglages repartaient silencieusement à zéro.
+            with open(CONFIG_PATH, encoding="utf-8-sig") as f:
                 loaded = json.load(f)
-                self._d.update(loaded)
-                print(f"[Config] ✓ Chargée depuis {CONFIG_PATH}")
-                if self._d.get("bot_account_name"):
-                    print(f"[Config] Compte bot chargé : {self._d['bot_account_name']}")
-                return
         except FileNotFoundError:
             pass
         except json.JSONDecodeError as e:
-            print(f"[Config] Erreur JSON : {e}")
+            self._safe_print(f"[Config] Erreur JSON : {e}")
         except Exception as e:
-            print(f"[Config] Erreur lors du chargement : {e}")
+            self._safe_print(f"[Config] Erreur lors du chargement : {e}")
+
+        # Le print est HORS du try de chargement : une erreur d'encodage console
+        # ne doit pas faire basculer sur le template (qui écraserait les réglages).
+        if loaded is not None:
+            self._d.update(loaded)
+            self._safe_print(f"[Config] Chargée depuis {CONFIG_PATH}")
+            if self._d.get("bot_account_name"):
+                self._safe_print(f"[Config] Compte bot chargé : {self._d['bot_account_name']}")
+            return
 
         # Fallback : chargement depuis le template installé (Program Files)
         try:
-            with open(CONFIG_TEMPLATE, encoding="utf-8") as f:
+            with open(CONFIG_TEMPLATE, encoding="utf-8-sig") as f:
                 loaded = json.load(f)
-                self._d.update(loaded)
-                print(f"[Config] ✓ Chargée depuis le template {CONFIG_TEMPLATE}")
-                # Sauvegarde immédiate dans %LOCALAPPDATA% pour la prochaine fois
-                self.save()
+            self._d.update(loaded)
+            self._safe_print(f"[Config] Chargée depuis le template {CONFIG_TEMPLATE}")
+            # Sauvegarde immédiate dans %LOCALAPPDATA% pour la prochaine fois
+            self.save()
         except Exception:
-            print(f"[Config] Aucun fichier trouvé, utilisation des valeurs par défaut")
+            self._safe_print("[Config] Aucun fichier trouvé, utilisation des valeurs par défaut")
 
     def save(self, force=False) -> bool:
         """
@@ -215,14 +262,14 @@ class Config:
             os.makedirs(_CONFIG_DIR, exist_ok=True)
             with open(CONFIG_PATH, "w", encoding="utf-8") as f:
                 json.dump(self._d, f, indent=2, ensure_ascii=False)
-            if self._d.get("bot_account_name"):
-                print(f"[Config] ✓ Sauvegardée : compte bot '{self._d['bot_account_name']}'")
-            else:
-                print(f"[Config] ✓ Sauvegardée")
-            return True
         except Exception as e:
-            print(f"[Config] ✗ Erreur sauvegarde : {e}")
+            self._safe_print(f"[Config] Erreur sauvegarde : {e}")
             return False
+        if self._d.get("bot_account_name"):
+            self._safe_print(f"[Config] Sauvegardée : compte bot '{self._d['bot_account_name']}'")
+        else:
+            self._safe_print("[Config] Sauvegardée")
+        return True
 
     def _schedule_save(self, key=None):
         """

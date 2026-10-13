@@ -93,7 +93,15 @@ class Overlay(QWidget):
         # ── Timer 60 fps ──
         self._timer = QTimer(self)
         self._timer.timeout.connect(self._animate)
-        self._timer.start(16)
+        self._timer.setInterval(33)
+
+    def showEvent(self, event):
+        super().showEvent(event)
+        self._timer.start()
+
+    def hideEvent(self, event):
+        self._timer.stop()
+        super().hideEvent(event)
 
     # ──────────────────────────────────────────────────────────────
     #  Particules

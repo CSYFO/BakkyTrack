@@ -16,7 +16,8 @@
 import ctypes, sys, os
 
 os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
-os.environ.setdefault("SDL_AUDIODRIVER", "dummy")
+# NOTE : ne PAS mettre SDL_AUDIODRIVER=dummy ici — pygame.mixer (services/sound.py)
+# hériterait du driver muet et tous les sons d'alerte deviendraient silencieux.
 
 # ── 0. dualsense-controller (PS5 DualSense natif — priorité maximale) ────────
 #
@@ -239,30 +240,65 @@ def _poll_xinput(user_index=0):
 
 try:
     import pygame as _pg
-    _pg.init()
-    _pg.joystick.init()
+    # N'initialiser QUE display (dummy) + joystick.
+    # _pg.init() initialisait aussi le mixer — avec SDL_AUDIODRIVER=dummy à l'époque,
+    # ce qui rendait tous les sons de l'app muets. Le mixer est initialisé par
+    # services/sound.py au premier son joué, avec le vrai driver audio.
     _HAS_PG = True
-except ImportError:
+except Exception:
     _pg = None
     _HAS_PG = False
+
+_last_pump_time = 0.0
+_PUMP_MIN_INTERVAL_S = 0.010  # au plus une pompe SDL toutes les 10ms
+_pg_initialized = False
+
+
+def _ensure_pygame():
+    # Both initialization and event handling belong to the reader thread.
+    global _pg_initialized
+    if _pg is None:
+        return False
+    if not _pg_initialized:
+        _pg.display.init()
+        _pg.joystick.init()
+        _pg_initialized = True
+    return True
+
+
+def _pump_locked():
+    """Pompe les événements SDL. À appeler UNIQUEMENT en détenant _cache_lock."""
+    global _last_pump_time
+    if not _ensure_pygame():
+        return
+    now = time.monotonic()
+    if now - _last_pump_time < _PUMP_MIN_INTERVAL_S:
+        return
+    _last_pump_time = now
+    try:
+        _pg.event.pump()
+        # Only joystick events belong to this reader; leave audio events alone.
+        kinds = [_pg.JOYAXISMOTION, _pg.JOYBALLMOTION, _pg.JOYHATMOTION,
+                 _pg.JOYBUTTONDOWN, _pg.JOYBUTTONUP, _pg.JOYDEVICEADDED,
+                 _pg.JOYDEVICEREMOVED]
+        _pg.event.clear(kinds)
+    except Exception:
+        pass
+
 
 def pump():
     """
     Met à jour l'état pygame des manettes (fallback joystick brut).
 
-    Appelle cette fonction UNE FOIS par frame dans ta boucle principale,
-    AVANT d'appeler get_gamepad_state().
+    Thread-safe : la pompe SDL est sérialisée avec les polls manette via
+    _cache_lock — SDL n'est pas thread-safe et des appels concurrents
+    (overlay manette sur le thread GUI + boucle hotkey en arrière-plan)
+    provoquaient des freezes dépendants de la machine/du driver.
 
-    Si ta boucle appelle déjà pygame.event.get() ou pygame.event.pump(),
-    tu n'as PAS besoin d'appeler cette fonction.
-
-    NE PAS appeler depuis un thread secondaire.
+    Appel devenu optionnel : get_gamepad_state() pompe déjà lui-même
+    quand le backend pygame est utilisé.
     """
-    if _pg is not None:
-        try:
-            _pg.event.pump()
-        except Exception:
-            pass
+    get_gamepad_state()
 
 # ── 3. Fallback joystick brut ────────────────────────────────────────────────
 #
@@ -292,10 +328,9 @@ def _get_joy_fb():
     if _pg is None:
         return None
     
-    now = time.time()
-    # If no joystick is connected, avoid calling get_count() at high frequency (30+ Hz)
-    if _fb_joy is None and (now - _last_joy_scan_time < _JOY_SCAN_INTERVAL):
-        return None
+    now = time.monotonic()
+    if now - _last_joy_scan_time < _JOY_SCAN_INTERVAL:
+        return _fb_joy
     _last_joy_scan_time = now
 
     try:
@@ -479,30 +514,7 @@ def get_gamepad_state(user_index=0):
     Le résultat est mis en cache 30ms pour éviter les appels concurrents depuis
     plusieurs threads (controller overlay + hotkey loop + overlay hold loop).
     """
-    global _active_backend, _cached_state, _cached_state_time
-
-    now = time.time()
-    # Lecture rapide du cache sans lock (lecture atomique sur Python)
-    if now - _cached_state_time < _CACHE_TTL_S:
-        return _cached_state
-
-    # Acquérir le lock pour effectuer le poll réel
-    if not _cache_lock.acquire(blocking=False):
-        # Un autre thread est déjà en train de poller → retourner le cache même périmé
-        return _cached_state
-
-    try:
-        # Re-vérifier après acquisition (double-check pattern)
-        now = time.time()
-        if now - _cached_state_time < _CACHE_TTL_S:
-            return _cached_state
-
-        st = _get_gamepad_state_raw(user_index)
-        _cached_state      = st
-        _cached_state_time = time.time()
-        return st
-    finally:
-        _cache_lock.release()
+    return _reader.get(user_index)[0]
 
 
 def _get_gamepad_state_raw(user_index=0):
@@ -519,25 +531,26 @@ def _get_gamepad_state_raw(user_index=0):
         if st is not None: return st
         _active_backend = -1
     elif _active_backend == 2:
+        _pump_locked()
         st = _poll_fallback()
         if st is not None: return st
         _active_backend = -1
 
-    # ── Recherche (aucun backend actif) ──
-    # 0. dualsense-controller
-    st = _poll_dualsense()
-    if st is not None:
-        _active_backend = 0
-        return st
-
-    # 1. XInput (Windows)
+    # Prefer XInput before enumerating USB/HID devices. Once connected,
+    # keep the same backend until the device disconnects.
     if sys.platform == "win32":
         st = _poll_xinput(user_index)
         if st is not None:
             _active_backend = 1
             return st
 
+    st = _poll_dualsense()
+    if st is not None:
+        _active_backend = 0
+        return st
+
     # 2. Joystick brut (fallback)
+    _pump_locked()
     st = _poll_fallback()
     if st is not None:
         _active_backend = 2
@@ -545,7 +558,7 @@ def _get_gamepad_state_raw(user_index=0):
 
     return None
 
-def get_detected_controller_type() -> str:
+def _detected_controller_type_raw() -> str:
     """
     Retourne 'ps5', 'ps4' ou 'xbox' selon la manette active.
     """
@@ -556,29 +569,44 @@ def get_detected_controller_type() -> str:
         return "xbox"
     elif _active_backend == 2:
         joy = _get_joy_fb()
-        if joy:
-            name = joy.get_name().lower()
+        name = joy.get_name().lower() if joy else ""
+        if name:
             if any(term in name for term in ("dualsense", "ps5")):
                 return "ps5"
             if any(term in name for term in ("dualshock", "ps4", "playstation", "sony", "wireless controller")):
                 return "ps4"
         return "xbox"
-    # Si non détecté encore, essayer de scanner les joysticks
-    if _pg is not None:
+    return "xbox"
+
+
+def _read_controller(index):
+    state = _get_gamepad_state_raw(index)
+    return state, _detected_controller_type_raw()
+
+
+def _close_controller():
+    global _pg_initialized
+    if _dsc_instance is not None:
         try:
-            n = _pg.joystick.get_count()
-            if n > 0:
-                j = _pg.joystick.Joystick(0)
-                if not j.get_init():
-                    j.init()
-                name = j.get_name().lower()
-                if any(term in name for term in ("dualsense", "ps5")):
-                    return "ps5"
-                if any(term in name for term in ("dualshock", "ps4", "playstation", "sony", "wireless controller")):
-                    return "ps4"
+            _dsc_instance.deactivate()
         except Exception:
             pass
-    return "xbox"
+    if _pg_initialized:
+        _pg.joystick.quit()
+        _pg.display.quit()
+        _pg_initialized = False
+
+
+from services.controller_reader import ControllerReader
+_reader = ControllerReader(_read_controller, _close_controller)
+
+
+def get_detected_controller_type() -> str:
+    return _reader.controller_type
+
+
+def shutdown():
+    _reader.stop()
 
 # ── Diagnostic ───────────────────────────────────────────────────────────────
 

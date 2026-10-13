@@ -7,7 +7,7 @@ Placer ce fichier dans :  <dossier_du_tracker>/overlays/badge_hud.py
 Chaque stat dans un badge arrondi avec sa propre couleur d'accent.
 Layout :
   ┌─────────────────────────────┐
-  │ • RL TRACKER                │  ← header discret
+  │ • BakkyTrack                │  ← header discret
   │    1234   +12               │  ← MMR + delta
   ├─────────┬────────┬──────────┤
   │   14 W  │  8 L  │  +3 STK  │  ← badges colorés
@@ -68,7 +68,7 @@ class Overlay(QWidget):
         root.setSpacing(5)
 
         # ── Header ────────────────────────────────────────────────────────
-        hdr = QLabel("RL TRACKER")
+        hdr = QLabel("BakkyTrack")
         hdr.setAlignment(Qt.AlignmentFlag.AlignCenter)
         hdr.setStyleSheet(
             "color:rgba(26,140,255,0.45);font-size:7px;letter-spacing:3px;"

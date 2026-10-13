@@ -16,6 +16,23 @@ if sys.platform == 'win32':
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 # ────────────────────────────────────────────────────────────────────────
 
+# PyInstaller place les DLL Qt dans ``_internal/PyQt6/Qt6/bin``. Sur
+# certaines installations Windows, le chargeur peut toutefois choisir une
+# autre Qt6*.dll présente dans PATH avant l'import de QtWidgets, ce qui donne
+# un ImportError opaque (« procédure spécifiée introuvable »). Déclarer le
+# dossier explicitement avant tout import PyQt6 rend le paquet déterministe.
+_QT_DLL_DIR_HANDLE = None
+if getattr(sys, "frozen", False) and sys.platform == "win32":
+    _frozen_root = getattr(sys, "_MEIPASS", os.path.dirname(sys.executable))
+    _qt_dll_dir = os.path.join(_frozen_root, "PyQt6", "Qt6", "bin")
+    if os.path.isdir(_qt_dll_dir):
+        try:
+            _QT_DLL_DIR_HANDLE = os.add_dll_directory(_qt_dll_dir)
+        except (AttributeError, OSError):
+            # Windows 7 / environnement exotique : le hook PyInstaller reste
+            # le mécanisme de repli pour la résolution des DLL.
+            pass
+
 # ── File logger : redirige tout print() dans %LOCALAPPDATA%/BakkyTrack/logs/ ──
 _LOG_DIR = os.path.join(os.environ.get('LOCALAPPDATA', os.path.dirname(os.path.abspath(__file__))), "BakkyTrack", "logs")
 os.makedirs(_LOG_DIR, exist_ok=True)
@@ -40,25 +57,16 @@ except Exception:
 
 _LOG_FILE = os.path.join(_LOG_DIR, f"bakkytrack_{datetime.now().strftime('%Y%m%d_%H%M%S')}.log")
 
-class _TeeLogger:
-    """Écrit à la fois dans un fichier et dans la console."""
-    def __init__(self, log_path):
-        self._file = open(log_path, "w", encoding="utf-8")
-        self._stdout = sys.stdout
-    
-    def write(self, text):
-        self._file.write(text)
-        self._file.flush()
-        if self._stdout is not None:
-            self._stdout.write(text)
-    
-    def flush(self):
-        self._file.flush()
-        if self._stdout is not None:
-            self._stdout.flush()
+import atexit as _atexit
+from services.async_log import AsyncTeeLogger
 
-sys.stdout = _TeeLogger(_LOG_FILE)
+# Aucun accès disque/console dans write() : un antivirus ou une console lente
+# ne doit pas suspendre le thread Qt. Le worker et sa file sont bornés.
+sys.stdout = AsyncTeeLogger(_LOG_FILE, sys.stdout)
 sys.stderr = sys.stdout
+# À la fermeture normale, vider les messages acceptés et fermer le fichier.
+# Attente bornée si le disque ou la console restent bloqués.
+_atexit.register(sys.stdout.close)
 print(f"= BakkyTrack démarré =")
 print(f"Les logs sont dans : {_LOG_FILE}")
 # ──────────────────────────────────────────────────────────────────────────
@@ -131,6 +139,18 @@ def _create_splash():
 
 def main():
     if sys.platform == "win32":
+        # Un changement de thème/langue relance l'application. Attendre que
+        # l'ancienne instance ait libéré son mutex et son port avant de créer
+        # la nouvelle fenêtre.
+        parent_pid = os.environ.pop("BAKKYTRACK_RESTART_PARENT", "")
+        if parent_pid:
+            try:
+                import psutil
+                psutil.Process(int(parent_pid)).wait(timeout=15)
+            except (ValueError, ImportError):
+                pass
+            except Exception:
+                pass
         import ctypes as _ctypes
         _mutex = _ctypes.windll.kernel32.CreateMutexW(None, False, "BakkyTrack_SingleInstance")
         if _ctypes.windll.kernel32.GetLastError() == 183:

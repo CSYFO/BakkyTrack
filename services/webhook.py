@@ -17,7 +17,10 @@ class DiscordWebhookService:
             try:
                 color = 0x00e676 if result == "win" else 0xff3d57
                 title = "Victoire!" if result == "win" else "Défaite"
-                sign = "+" if mmr_change > 0 else ""
+                sign = "+" if mmr_change is not None and mmr_change > 0 else ""
+                mmr_text = f"{sign}{mmr_change}" if mmr_change is not None else "Indisponible"
+                my_score_text = str(my_score) if my_score is not None else "—"
+                opp_score_text = str(opp_score) if opp_score is not None else "—"
                 
                 payload = {
                     "username": "BakkyTrack",
@@ -25,8 +28,8 @@ class DiscordWebhookService:
                         "title": f"Match Terminé : {title}",
                         "color": color,
                         "fields": [
-                            {"name": "Score", "value": f"{my_score} - {opp_score}", "inline": True},
-                            {"name": "MMR", "value": f"{sign}{mmr_change}", "inline": True}
+                            {"name": "Score", "value": f"{my_score_text} - {opp_score_text}", "inline": True},
+                            {"name": "MMR", "value": mmr_text, "inline": True}
                         ]
                     }]
                 }

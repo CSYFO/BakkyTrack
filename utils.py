@@ -2,7 +2,7 @@
 import os, sys, time, urllib.parse, urllib.request, urllib.error, json, hashlib, threading
 import re, webbrowser, ctypes
 from typing import Optional
-from config import BASE_DIR, SSL_CTX, SSL_CTX_NOVERIFY
+from config import BASE_DIR, SSL_CTX, SSL_CTX_NOVERIFY, PLAYLIST_ID_TO_KEY
 
 # ── VK key map ──────────────────────────────────────────────────────────
 _VK_MAP = {
@@ -117,7 +117,7 @@ _PLAYLIST_FILE_INDEX = {
     "1v1": 0, "2v2": 1, "3v3": 2,
     "hoops": 3, "rumble": 4, "dropshot": 5, "snowday": 6, "tournament": 7,
 }
-_PLAYLIST_ID_TO_KEY = {10: "1v1", 11: "2v2", 13: "3v3"}
+_PLAYLIST_ID_TO_KEY = PLAYLIST_ID_TO_KEY
 
 
 @lru_cache(maxsize=32)
@@ -137,7 +137,9 @@ def _get_playlist_pixmap_impl(key):
 
 
 def get_playlist_pixmap(playlist_key, size: int = 28):
-    file_idx = _PLAYLIST_FILE_INDEX.get(playlist_key, 2)
+    file_idx = _PLAYLIST_FILE_INDEX.get(playlist_key)
+    if file_idx is None:
+        return None
     return _get_playlist_pixmap_impl((file_idx, size))
 
 
@@ -175,16 +177,24 @@ class SvgBackground(QWidget):
         self._inner_lay = lay
 
     def set_theme(self, name: str):
-        data = SVG_BACKGROUNDS.get(name, b"")
+        # Les fonds décoratifs sont tous dessinés en tons sombres : en thème
+        # clair on ne les charge pas, la fenêtre est remplie avec C_BG.
+        from style import THEME_NAME
+        data = b"" if THEME_NAME == "light" else SVG_BACKGROUNDS.get(name, b"")
         if data:
             self._renderer.load(QByteArray(data))
+        else:
+            self._renderer = QSvgRenderer()   # invalide : aucun rendu
         self._bg_pixmap = None
         self.update()
 
     def _rebuild_pixmap(self):
         from PyQt6.QtGui import QPixmap
+        from style import C_BG
         px = QPixmap(self.size())
-        px.fill(QColor(10, 12, 18))
+        # Couleur de repli sous le SVG : suit C_BG, sinon un liseré d'une autre
+        # teinte apparaît là où le thème ne couvre pas tout.
+        px.fill(QColor(C_BG))
         if self._renderer.isValid():
             painter = QPainter(px)
             painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
@@ -207,23 +217,67 @@ class SvgBackground(QWidget):
         self._inner_lay.addWidget(w)
 
 
+# ── Mode capture OBS + épinglage (pin) ───────────────────────────────────
+def apply_obs_capture_flags(widget, title: str, obs_mode: bool, on_top: bool = True):
+    """Applique les flags fenêtre d'un overlay.
+
+    obs_mode=True : retire Qt.Tool et BypassWindowManagerHint et donne un
+    titre à la fenêtre → elle devient visible dans la liste « Capture de
+    fenêtre » d'OBS (les tool windows en sont exclues). Contrepartie : la
+    fenêtre apparaît dans la barre des tâches / Alt-Tab.
+    obs_mode=False : flags overlay classiques (invisible pour OBS).
+
+    on_top=True (défaut) : overlay épinglé, toujours au premier plan.
+    on_top=False : l'overlay peut passer derrière les autres fenêtres
+    (le flag StaysOnTop est retiré et enforce_topmost est neutralisé
+    pour cette fenêtre via l'attribut _pin_disabled).
+    """
+    from PyQt6.QtCore import Qt as _Qt
+    visible = widget.isVisible()
+    pos = widget.pos()
+    widget.setWindowTitle(title)
+    widget._pin_disabled = not on_top   # lu par enforce_topmost()
+    flags = _Qt.WindowType.FramelessWindowHint
+    if on_top:
+        flags |= _Qt.WindowType.WindowStaysOnTopHint
+    if not obs_mode:
+        flags |= _Qt.WindowType.Tool | _Qt.WindowType.BypassWindowManagerHint
+    widget.setWindowFlags(flags)   # cache la fenêtre : on la ré-affiche si besoin
+    widget.move(pos)
+    if visible:
+        widget.show()
+    if not on_top and sys.platform == "win32" and widget.isVisible():
+        # Retire immédiatement le statut TOPMOST natif (HWND_NOTOPMOST)
+        try:
+            ctypes.windll.user32.SetWindowPos(int(widget.winId()), -2, 0, 0, 0, 0, 0x0003)
+        except Exception:
+            pass
+
+
 # ── enforce_topmost (utilitaire partagé par les overlays) ────────────────
 def enforce_topmost(widget, clickthrough=False):
     """Force une fenêtre Qt au-dessus de tout (y compris les jeux plein écran).
     Si clickthrough=True, ajoute aussi le flag WS_EX_TRANSPARENT.
+    Sans effet si la fenêtre a été dé-épinglée (pin désactivé).
     """
     if sys.platform != "win32" or not widget.isVisible():
         return
+    if getattr(widget, "_pin_disabled", False):
+        return  # overlay dé-épinglé : ne pas re-forcer le premier plan
     try:
         import ctypes
         hwnd = int(widget.winId())
-        ctypes.windll.user32.SetWindowPos(hwnd, -1, 0, 0, 0, 0, 0x0003)
         GWL_EXSTYLE = -20
         ex = ctypes.windll.user32.GetWindowLongW(hwnd, GWL_EXSTYLE)
         flags = ex | 0x00080000 | 0x08000000  # WS_EX_LAYERED | WS_EX_NOACTIVATE
         if clickthrough:
-            flags |= 0x00000008  # WS_EX_TOPMOST passthrough
-        ctypes.windll.user32.SetWindowLongW(hwnd, GWL_EXSTYLE, flags)
+            flags |= 0x00000020  # WS_EX_TRANSPARENT (0x8 is TOPMOST)
+        if flags != ex:
+            ctypes.windll.user32.SetWindowLongW(hwnd, GWL_EXSTYLE, flags)
+        # Never activate an overlay over the game. No need to reset an
+        # already topmost window's Z-order every two seconds.
+        if not ex & 0x00000008:
+            ctypes.windll.user32.SetWindowPos(hwnd, -1, 0, 0, 0, 0, 0x0013)
     except Exception:
         pass
 

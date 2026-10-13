@@ -123,8 +123,21 @@ class UpdaterService:
         """
         try:
             self.signals.log_event.emit(f"[Updater] Lancement du setup : {new_exe_path}")
+            
+            # --- FIX PYINSTALLER ---
+            # Supprimer les variables d'environnement PyInstaller (_MEIPASS, _MEIPASS2)
+            # Sinon, le setup hérite de ces variables et les transmet au nouveau BakkyTrack.exe,
+            # qui plantera en cherchant python311.dll dans l'ancien dossier temp supprimé.
+            env = os.environ.copy()
+            for k in list(env.keys()):
+                if k.startswith("_MEI"):
+                    env.pop(k, None)
+            env.pop("TCL_LIBRARY", None)
+            env.pop("TK_LIBRARY", None)
+
             subprocess.Popen(
-                [new_exe_path],
+                [new_exe_path, "/SILENT", "/SUPPRESSMSGBOXES"],
+                env=env,
                 creationflags=subprocess.DETACHED_PROCESS | subprocess.CREATE_NEW_PROCESS_GROUP
             )
 
