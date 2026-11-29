@@ -2,7 +2,7 @@
 overlay_widgets.py — Widgets overlay BakkyTrack.
 Imported by rl_tracker.py : from overlay_widgets import *
 """
-from i18n import bind_text, message, number, percent, rank_name, tr, win_loss
+from i18n import bind_text, message, number, percent, rank_name, refresh_on_language_change, tr, win_loss
 import os, sys, time, math, urllib.parse
 from PyQt6.QtCore    import Qt, QTimer, QRectF, QByteArray, QPointF, pyqtSignal, QUrl
 from PyQt6.QtWidgets import (
@@ -1763,7 +1763,13 @@ class _VividCard(QWidget):
                 "color:#c080ff;font-size:17px;font-weight:900;background:transparent;")
 
         if wr is not None:
-            self._vals["wr_lbl"].setText(tr("WR: {percent}", percent=percent(wr)))
+            label = self._vals["wr_lbl"]
+
+            def update_win_rate():
+                label.setText(tr("WR: {percent}", percent=percent(wr)))
+
+            refresh_on_language_change(label, "setText", update_win_rate)
+            update_win_rate()
 
 
 class _DragLayer(QWidget):

@@ -4,7 +4,7 @@
   <context>
     <name>BakkyTrack</name>
     <message numerus="yes">
-      <location filename="../services/match.py" line="173" />
+      <location filename="../services/match.py" line="171" />
       <source>%n ignored event(s)</source>
       <translation>
         <numerusform>%n événement ignoré</numerusform>
@@ -115,7 +115,7 @@
       <translation>BakkyTrack est déjà en cours d’exécution.</translation>
     </message>
     <message>
-      <location filename="../ui/main_window.py" line="1034" />
+      <location filename="../ui/main_window.py" line="1031" />
       <source>BakkyTrack v{version} is available!
 
 {notes}</source>
@@ -181,7 +181,7 @@
     <message>
       <location filename="../ui/dialogs.py" line="39" />
       <location filename="../ui/dialogs.py" line="216" />
-      <location filename="../ui/main_window.py" line="1043" />
+      <location filename="../ui/main_window.py" line="1040" />
       <source>Cancel</source>
       <translation>Annuler</translation>
     </message>
@@ -252,17 +252,17 @@
       <translation>Configure le fichier avant de lancer RL :</translation>
     </message>
     <message>
-      <location filename="../services/match.py" line="123" />
+      <location filename="../services/match.py" line="121" />
       <source>Connecting to StatsAPI on port {port}…</source>
       <translation>Connexion à la StatsAPI sur le port {port}…</translation>
     </message>
     <message>
-      <location filename="../services/match.py" line="187" />
+      <location filename="../services/match.py" line="185" />
       <source>Connection refused. Launch Rocket League.</source>
       <translation>Connexion refusée. Lance Rocket League.</translation>
     </message>
     <message>
-      <location filename="../services/match.py" line="191" />
+      <location filename="../services/match.py" line="189" />
       <source>Connection timed out. Restart Rocket League.</source>
       <translation>Délai de connexion dépassé. Relance Rocket League.</translation>
     </message>
@@ -338,7 +338,7 @@
       <translation>Sombre minimaliste</translation>
     </message>
     <message>
-      <location filename="../ui/main_window.py" line="585" />
+      <location filename="../ui/main_window.py" line="582" />
       <location filename="../ui/titlebar.py" line="141" />
       <source>Dark theme</source>
       <translation>Thème sombre</translation>
@@ -398,27 +398,26 @@
       <translation>Désactivée</translation>
     </message>
     <message>
-      <location filename="../services/match.py" line="61" />
-      <location filename="../services/match.py" line="202" />
+      <location filename="../services/match.py" line="200" />
       <location filename="../ui/shell.py" line="150" />
       <location filename="../ui/tabs.py" line="66" />
       <source>Disconnected</source>
       <translation>Déconnecté</translation>
     </message>
     <message>
-      <location filename="../ui/main_window.py" line="1036" />
+      <location filename="../ui/main_window.py" line="1033" />
       <source>Download and install it now?</source>
       <translation>Voulez-vous la télécharger et l'installer maintenant ?</translation>
     </message>
     <message>
-      <location filename="../ui/main_window.py" line="1063" />
+      <location filename="../ui/main_window.py" line="1060" />
       <source>Download failed:
 {error}</source>
       <translation>Échec du téléchargement :
 {error}</translation>
     </message>
     <message>
-      <location filename="../ui/main_window.py" line="1042" />
+      <location filename="../ui/main_window.py" line="1039" />
       <source>Downloading update…</source>
       <translation>Téléchargement de la mise à jour...</translation>
     </message>
@@ -448,7 +447,7 @@
       <translation>Passer en entraînement libre</translation>
     </message>
     <message>
-      <location filename="../ui/main_window.py" line="1230" />
+      <location filename="../ui/main_window.py" line="1227" />
       <source>Epic manifests</source>
       <translation>les manifestes Epic</translation>
     </message>
@@ -458,7 +457,7 @@
       <translation>Epic|identifiant|0 ; nom du développeur</translation>
     </message>
     <message>
-      <location filename="../services/match.py" line="195" />
+      <location filename="../services/match.py" line="193" />
       <location filename="../ui/tabs.py" line="1876" />
       <source>Error: {error}</source>
       <translation>Erreur : {error}</translation>
@@ -740,12 +739,12 @@ Le pseudo mémorisé et le MMR en cache seront effacés. Rejoins une partie pour
       <translation>Clic gauche</translation>
     </message>
     <message>
-      <location filename="../services/match.py" line="347" />
+      <location filename="../services/match.py" line="345" />
       <source>Left without a result. The match had not started, was tied, or had no known winner.</source>
       <translation>Départ sans résultat. Le match n’a pas commencé, était à égalité ou le vainqueur est inconnu.</translation>
     </message>
     <message>
-      <location filename="../ui/main_window.py" line="585" />
+      <location filename="../ui/main_window.py" line="582" />
       <location filename="../ui/titlebar.py" line="140" />
       <source>Light theme</source>
       <translation>Thème clair</translation>
@@ -791,7 +790,7 @@ Le pseudo mémorisé et le MMR en cache seront effacés. Rejoins une partie pour
       <translation>Match terminé</translation>
     </message>
     <message>
-      <location filename="../services/match.py" line="332" />
+      <location filename="../services/match.py" line="330" />
       <source>Match ended without a new result. It was already recorded, had not started, or had an unknown player or winner.</source>
       <translation>Aucun nouveau résultat. Le match est déjà enregistré, n’a pas commencé ou le joueur ou le vainqueur est inconnu.</translation>
     </message>
@@ -921,7 +920,7 @@ Le pseudo mémorisé et le MMR en cache seront effacés. Rejoins une partie pour
       <translation>Orbit</translation>
     </message>
     <message>
-      <location filename="../ui/main_window.py" line="968" />
+      <location filename="../ui/main_window.py" line="965" />
       <source>Overlay '{name}' was not found.</source>
       <translation>L’overlay « {name} » est introuvable.</translation>
     </message>
@@ -1133,7 +1132,7 @@ ou maintiens un bouton manette…</translation>
       <translation>Reconnecter la StatsAPI</translation>
     </message>
     <message>
-      <location filename="../services/match.py" line="206" />
+      <location filename="../services/match.py" line="204" />
       <source>Reconnecting to StatsAPI…</source>
       <translation>Reconnexion à la StatsAPI…</translation>
     </message>
@@ -1341,17 +1340,17 @@ ou maintiens un bouton manette…</translation>
       <translation>Statistiques</translation>
     </message>
     <message>
-      <location filename="../ui/main_window.py" line="1309" />
+      <location filename="../ui/main_window.py" line="1306" />
       <source>StatsAPI configured automatically</source>
       <translation>API configurée automatiquement</translation>
     </message>
     <message>
-      <location filename="../services/match.py" line="131" />
+      <location filename="../services/match.py" line="129" />
       <source>StatsAPI connected · port {port}</source>
       <translation>StatsAPI connectée · port {port}</translation>
     </message>
     <message>
-      <location filename="../services/match.py" line="183" />
+      <location filename="../services/match.py" line="181" />
       <source>StatsAPI parse error: {error}</source>
       <translation>Erreur d’analyse StatsAPI : {error}</translation>
     </message>
@@ -1361,7 +1360,7 @@ ou maintiens un bouton manette…</translation>
       <translation>Steam ID (64-bit) :</translation>
     </message>
     <message>
-      <location filename="../ui/main_window.py" line="1229" />
+      <location filename="../ui/main_window.py" line="1226" />
       <source>Steam libraries</source>
       <translation>les bibliothèques Steam</translation>
     </message>
@@ -1418,7 +1417,7 @@ ou maintiens un bouton manette…</translation>
       <translation>Texte :</translation>
     </message>
     <message>
-      <location filename="../ui/main_window.py" line="1310" />
+      <location filename="../ui/main_window.py" line="1307" />
       <source>The Rocket League StatsAPI has been configured.
 
 Restart Rocket League to apply the changes.</source>
@@ -1442,7 +1441,7 @@ Redémarre Rocket League pour appliquer les changements.</translation>
       <translation>Le profil est privé ou introuvable sur tracker.gg. BakkyTrack interroge alors son propre serveur, qui fournit uniquement le MMR actuel.</translation>
     </message>
     <message>
-      <location filename="../ui/main_window.py" line="583" />
+      <location filename="../ui/main_window.py" line="580" />
       <source>Theme</source>
       <translation>Thème</translation>
     </message>
@@ -1452,7 +1451,7 @@ Redémarre Rocket League pour appliquer les changements.</translation>
       <translation>Thème :</translation>
     </message>
     <message>
-      <location filename="../ui/main_window.py" line="586" />
+      <location filename="../ui/main_window.py" line="583" />
       <source>This change takes effect the next time BakkyTrack starts.
 Restart BakkyTrack now?</source>
       <translation>Le changement sera appliqué au prochain démarrage.
@@ -1484,18 +1483,18 @@ Redémarrer BakkyTrack maintenant ?</translation>
       <translation>Non classé</translation>
     </message>
     <message>
-      <location filename="../ui/main_window.py" line="1044" />
+      <location filename="../ui/main_window.py" line="1041" />
       <source>Update</source>
       <translation>Mise à jour</translation>
     </message>
     <message>
       <location filename="../services/updater.py" line="53" />
-      <location filename="../ui/main_window.py" line="1033" />
+      <location filename="../ui/main_window.py" line="1030" />
       <source>Update available</source>
       <translation>Mise à jour disponible</translation>
     </message>
     <message>
-      <location filename="../ui/main_window.py" line="1062" />
+      <location filename="../ui/main_window.py" line="1059" />
       <source>Update failed</source>
       <translation>Erreur de mise à jour</translation>
     </message>
@@ -1601,11 +1600,11 @@ Redémarrer BakkyTrack maintenant ?</translation>
       <translation>TV : -- %</translation>
     </message>
     <message>
-      <location filename="../overlay_widgets.py" line="1766" />
+      <location filename="../overlay_widgets.py" line="1769" />
       <location filename="../overlays/Aurora .py" line="353" />
       <location filename="../overlays/modern.py" line="112" />
       <location filename="../overlays/modern.py" line="183" />
-      <location filename="../overlays/vivid.py" line="209" />
+      <location filename="../overlays/vivid.py" line="212" />
       <source>WR: {percent}</source>
       <translation>TV : {percent}</translation>
     </message>
@@ -1645,7 +1644,7 @@ Redémarrer BakkyTrack maintenant ?</translation>
       <translation>Les victoires, défaites, séries et le MMR sont mis à jour après chaque match. Utilise les boutons + et − pour corriger un résultat.</translation>
     </message>
     <message>
-      <location filename="../ui/main_window.py" line="1302" />
+      <location filename="../ui/main_window.py" line="1299" />
       <source>[API] Could not check for the running game: {error}</source>
       <translation>[API] Impossible de vérifier si le jeu est ouvert : {error}</translation>
     </message>
@@ -1655,27 +1654,27 @@ Redémarrer BakkyTrack maintenant ?</translation>
       <translation>[API] Échec de la détection : {error}</translation>
     </message>
     <message>
-      <location filename="../ui/main_window.py" line="1240" />
+      <location filename="../ui/main_window.py" line="1237" />
       <source>[API] Detection via {method} failed: {error}</source>
       <translation>[API] Échec de la détection via {method} : {error}</translation>
     </message>
     <message>
-      <location filename="../ui/main_window.py" line="1243" />
+      <location filename="../ui/main_window.py" line="1240" />
       <source>[API] Found Rocket League via {method}.</source>
       <translation>[API] Rocket League trouvé via {method}.</translation>
     </message>
     <message>
-      <location filename="../ui/main_window.py" line="1259" />
+      <location filename="../ui/main_window.py" line="1256" />
       <source>[API] Rocket League config folder unavailable. Set the port manually in Statistics.</source>
       <translation>[API] Dossier de configuration introuvable. Règle le port manuellement dans Statistiques.</translation>
     </message>
     <message>
-      <location filename="../ui/main_window.py" line="1299" />
+      <location filename="../ui/main_window.py" line="1296" />
       <source>[API] StatsAPI reconfigured. Restart the running game to apply the change.</source>
       <translation>[API] StatsAPI reconfigurée. Redémarre le jeu pour appliquer la modification.</translation>
     </message>
     <message>
-      <location filename="../ui/main_window.py" line="1225" />
+      <location filename="../ui/main_window.py" line="1222" />
       <source>[API] Using the manually selected Rocket League folder.</source>
       <translation>[API] Utilisation du dossier Rocket League sélectionné manuellement.</translation>
     </message>
@@ -1725,7 +1724,7 @@ Redémarrer BakkyTrack maintenant ?</translation>
       <translation>[Authentification du bot] Aucun code reçu.</translation>
     </message>
     <message>
-      <location filename="../ui/main_window.py" line="803" />
+      <location filename="../ui/main_window.py" line="800" />
       <source>[Developer detected in the match] {name}</source>
       <translation>[Développeur détecté dans le match] {name}</translation>
     </message>
@@ -1745,12 +1744,12 @@ Redémarrer BakkyTrack maintenant ?</translation>
       <translation>[Serveur de secours] Indisponible : {error}</translation>
     </message>
     <message>
-      <location filename="../ui/main_window.py" line="740" />
+      <location filename="../ui/main_window.py" line="737" />
       <source>[History] Could not save the match: {error}</source>
       <translation>[Historique] Impossible d’enregistrer le match : {error}</translation>
     </message>
     <message>
-      <location filename="../ui/main_window.py" line="747" />
+      <location filename="../ui/main_window.py" line="744" />
       <source>[History] MMR unavailable: {error}</source>
       <translation>[Historique] MMR indisponible : {error}</translation>
     </message>
@@ -1785,7 +1784,7 @@ Redémarrer BakkyTrack maintenant ?</translation>
       <translation>[MMR] Identifiant détecté en jeu : {id}</translation>
     </message>
     <message>
-      <location filename="../ui/main_window.py" line="629" />
+      <location filename="../ui/main_window.py" line="626" />
       <source>[MMR] In-game cache cleared for the new match.</source>
       <translation>[MMR] Cache en jeu vidé pour le nouveau match.</translation>
     </message>
@@ -1870,7 +1869,7 @@ Redémarrer BakkyTrack maintenant ?</translation>
       <translation>[Overlay] Overlays épinglés au premier plan.</translation>
     </message>
     <message>
-      <location filename="../ui/main_window.py" line="786" />
+      <location filename="../ui/main_window.py" line="783" />
       <source>[Player history] {error}</source>
       <translation>[Historique des joueurs] {error}</translation>
     </message>
@@ -1964,12 +1963,12 @@ Redémarrer BakkyTrack maintenant ?</translation>
       <translation>[Streamer] Installe pycaw pour contrôler le son du jeu.</translation>
     </message>
     <message>
-      <location filename="../ui/main_window.py" line="647" />
+      <location filename="../ui/main_window.py" line="644" />
       <source>[Streamer] Mode disabled. Audio restored.</source>
       <translation>[Streamer] Mode désactivé. Son rétabli.</translation>
     </message>
     <message>
-      <location filename="../ui/main_window.py" line="644" />
+      <location filename="../ui/main_window.py" line="641" />
       <source>[Streamer] Mode enabled. Black bar and audio muting active.</source>
       <translation>[Streamer] Mode activé. Barre noire et sourdine actives.</translation>
     </message>
@@ -1992,7 +1991,7 @@ Redémarrer BakkyTrack maintenant ?</translation>
       <translation>[Streamer] Rocket League est introuvable dans les sessions audio.</translation>
     </message>
     <message>
-      <location filename="../ui/main_window.py" line="608" />
+      <location filename="../ui/main_window.py" line="605" />
       <source>[UI] Could not restart: {error}</source>
       <translation>[Interface] Redémarrage impossible : {error}</translation>
     </message>
@@ -2077,12 +2076,12 @@ Redémarrer BakkyTrack maintenant ?</translation>
       <translation>son.wav</translation>
     </message>
     <message>
-      <location filename="../ui/main_window.py" line="1232" />
+      <location filename="../ui/main_window.py" line="1229" />
       <source>the drive scan</source>
       <translation>l’analyse des disques</translation>
     </message>
     <message>
-      <location filename="../ui/main_window.py" line="1231" />
+      <location filename="../ui/main_window.py" line="1228" />
       <source>the running game</source>
       <translation>le jeu en cours</translation>
     </message>

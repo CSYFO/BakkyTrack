@@ -1,5 +1,5 @@
 """Self-generated — overlay plugin for RL Tracker."""
-from i18n import bind_text, message, number, percent, tr
+from i18n import bind_text, message, number, percent, refresh_on_language_change, tr
 import sys, os
 from PyQt6.QtCore    import Qt, QTimer, QRectF, QByteArray, QPointF
 from PyQt6.QtWidgets import QWidget, QVBoxLayout, QHBoxLayout, QLabel, QFrame, QStackedWidget
@@ -206,7 +206,13 @@ class _VividCard(QWidget):
 
         # ── Win rate ──────────────────────────────────────────────────────
         if wr is not None:
-            self._vals["wr_lbl"].setText(tr("WR: {percent}", percent=percent(wr)))
+            label = self._vals["wr_lbl"]
+
+            def update_win_rate():
+                label.setText(tr("WR: {percent}", percent=percent(wr)))
+
+            refresh_on_language_change(label, "setText", update_win_rate)
+            update_win_rate()
 
 
 OVERLAY_NAME = 'vivid'

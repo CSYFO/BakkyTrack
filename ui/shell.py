@@ -176,10 +176,10 @@ class TopBar(QWidget):
     def set_title(self, text: str):
         bind_text(self._title, text)
 
-    def set_status(self, state: str, msg: str):
+    def set_status(self, state: str, msg):
         color = {"connected": C_GREEN, "error": C_RED}.get(state, C_MUTE)
         self._dot.setStyleSheet(f"color:{color};font-size:11px;background:transparent;")
-        self._status.setText(str(msg))
+        bind_text(self._status, msg)
         self._status.setStyleSheet(f"color:{color};font-size:10px;font-weight:600;"
                                    f"background:transparent;")
 

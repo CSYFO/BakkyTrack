@@ -58,11 +58,9 @@ class MatchService:
         self._BALL_SPEED_INTERVAL = 0.065 # 65ms ≈ 15Hz (identique au throttle de l'overlay)
         self._running  = True
         self._tcp_sock = None
-        self.connection_status = ("", message("Disconnected"))
 
     def _emit_status(self, state, text):
-        self.connection_status = (state, text)
-        self.signals.status_changed.emit(state, str(text))
+        self.signals.status_changed.emit(state, text)
 
     def add(self, t, auto=False):
         if t == "win": self.wins += 1

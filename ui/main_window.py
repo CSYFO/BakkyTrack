@@ -562,9 +562,6 @@ class MainApp(QMainWindow):
         self.titlebar.set_language(self.language.preference, self.language.language,
                                    self.language.using_fallback)
         self.topbar.set_title(self._page_titles[self._pages.currentIndex()])
-        state, text = self.match.connection_status
-        self.topbar.set_status(state, text)
-        self.stats_tab._on_status(state, str(text))
         self.stats_tab.retranslate_dynamic()
         self.settings_tab.update_developer_status(self.settings_tab._developers_for_display)
         self.overlay_auto_tab._refresh_ball_speed_text()

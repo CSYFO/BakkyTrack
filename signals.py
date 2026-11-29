@@ -3,7 +3,7 @@ from PyQt6.QtCore import QObject, pyqtSignal
 class AppSignals(QObject):
     """Application-wide signals."""
     log_event = pyqtSignal(str)
-    status_changed = pyqtSignal(str, str)  # (type, message)
+    status_changed = pyqtSignal(str, object)  # (state, translatable message)
     mmr_updated = pyqtSignal()
     mmr_error = pyqtSignal(str)
     match_result = pyqtSignal(str)  # 'win', 'loss', 'reset', '__auto__win', ...

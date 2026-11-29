@@ -329,7 +329,7 @@ class StatsTab(QWidget):
         colors = {"connected": C_GREEN, "error": C_ORG}
         c = colors.get(state, C_MUTE)
         self._dot.setStyleSheet(f"color:{c};font-size:14px;background:transparent;")
-        self._status_lbl.setText(msg)
+        bind_text(self._status_lbl, msg)
         self._status_lbl.setStyleSheet(f"color:{c};font-size:9px;background:transparent;")
 
     def _refresh(self, _=None):
