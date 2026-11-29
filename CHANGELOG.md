@@ -2,82 +2,87 @@
 
 All notable changes to BakkyTrack are documented in this file.
 
+## Unreleased
+
+- Added immediate English, German and French language switching and system-language detection.
+- Localized desktop and browser overlays, and added Qt catalog tooling and multilingual installation.
+
 ## [2.5.8] — 2026-10-13
 
-- Départ d'un match sans gagnant confirmé par le jeu : le score au moment du départ décide. Mené = victoire, derrière = défaite, égalité = rien n'est compté.
-- Un gagnant confirmé par le jeu (fin de match ou état final) reste prioritaire sur le score.
-- Le journal indique clairement les départs qui ne donnent aucun résultat.
+- When leaving a match without a game-confirmed winner, the score at departure decides the result. Leading counts as a win, trailing counts as a loss, and ties are ignored.
+- A game-confirmed winner from a match-end event or final state takes priority over the score.
+- The log identifies departures that produced no result.
 
 ## [2.5.7] — 2026-10-06
 
-- Le gagnant confirmé par la StatsAPI prime sur le score, y compris lors d'un forfait. Quitter ou détruire un match ne crée plus de victoire/défaite à partir du score seul.
-- Rattrapage via l'état final du jeu et conservation des informations du match avant de quitter; déduplication des événements de fin.
-- Sauvegarde du résultat et des rencontres sans attendre le MMR, dans une transaction SQLite exécutée hors du thread d'interface. La variation individuelle utilise uniquement un nouveau fetch du compte, pas les mises à jour des autres joueurs ou le delta de session.
-- Écritures du journal hors du thread d'interface, avec file bornée. Historique et rencontres des joueurs chargés en arrière-plan; overlays joueurs masqués non reconstruits.
-- Une fin sans gagnant confirmé reste non comptabilisée plutôt que de produire un résultat arbitraire.
+- The StatsAPI-confirmed winner takes priority over the score, including forfeits. Leaving or destroying a match no longer creates a win or loss based on the score alone.
+- Recover the result from the final game state, preserve match information before departure, and deduplicate match-end events.
+- Save results and encounters in an off-thread SQLite transaction before MMR is available. Per-match deltas use a fresh lookup of the account’s own MMR.
+- Write logs off the UI thread with a bounded queue. Load history and player encounters in the background. Rebuild the player overlay only when it is visible.
+- Skip match endings with no confirmed winner.
 
 ## [2.5.6] — 2026-09-25
 
-- Trois nouveaux overlays de session : Harmony (carte claire), Focus (bandeau compact) et Orbit (cadran circulaire).
-- Les statistiques s'actualisent immédiatement lors d'un changement de style ou de mode MMR. La liste des styles lit les métadonnées sans créer de widgets supplémentaires.
-- Coins arrondis de 16 px sur la fenêtre principale, avec bords droits en plein écran et retour automatique aux coins arrondis en taille normale.
+- Three session overlays: Harmony (light card), Focus (compact strip), and Orbit (circular dial).
+- Statistics refresh immediately when changing the style or MMR display mode. The style list reads metadata without creating additional widgets.
+- The main window has 16 px rounded corners, square corners in full-screen mode, and automatically restores rounded corners at normal size.
 
 ## [2.5.5] — 2026-09-25
 
-- Refonte de l'interface dans un style plus clair et aéré : cartes arrondies, navigation bleue, meilleure hiérarchie visuelle et thèmes clair/sombre harmonisés. Le thème clair devient le choix par défaut des nouvelles installations.
-- Affichage des cinq derniers matchs dans le tableau de bord et export CSV de l'historique complet.
-- Raccourcis des overlays et notification StatsAPI transmis au thread Qt pour fiabiliser leur affichage.
-- Configuration de la StatsAPI avec le port choisi dans BakkyTrack, y compris les ports personnalisés.
-- Requêtes d'historique et de rencontres indexées et regroupées pour limiter le travail de SQLite.
-- Fermeture explicite de la base SQLite quand l'application se ferme.
-- Redémarrage fiable après un changement de thème ou de langue, et affichage correct du « & » dans la navigation.
+- Simplified the interface with rounded cards, blue navigation, clearer hierarchy, and coordinated light and dark themes. The light theme is the default for new installations.
+- Display the five latest matches on the dashboard and export the complete history to CSV.
+- Route overlay shortcuts and StatsAPI notifications through the Qt thread for reliable display.
+- Configure StatsAPI with the port selected in BakkyTrack, including custom ports.
+- Index and batch history and encounter queries to reduce SQLite work.
+- Explicitly close SQLite when the application exits.
+- Restart reliably after changing the theme or language, and display the ampersand in navigation labels.
 
 ## [2.5.4] — 2026-09-24
 
-- Correction du parsing de l'Epic ID `Epic|ID|0` pour le repli serveur de l'overlay TAB.
-- Priorité au serveur BakkyTrack pour récupérer les statistiques de son propre joueur dans l'overlay.
+- Fixed Epic ID parsing for the TAB overlay’s server fallback (`Epic|ID|0`).
+- Prefer the BakkyTrack server for the local player’s statistics in the overlay.
 
 ## [2.5.3] — 2026-09-24
 
-- Le serveur interroge aussi GetPlayerSkill via PsyNet pour compléter Casual et les playlists Extra manquantes.
-- Suppression du fallback Tracker.gg automatique lorsque seule une playlist manque.
+- The server also queries GetPlayerSkill through PsyNet to fill missing Casual and Extra Mode playlists.
+- Removed the automatic Tracker.gg fallback for a single missing playlist.
 
 ## [2.5.2] — 2026-09-24
 
-- Ajout d'une récupération complémentaire via Tracker.gg quand RLAPI ne renvoie pas Casual ou les modes Extra.
-- Utilisation du nom de joueur mémorisé pour que le fallback fonctionne après un redémarrage.
-- Correction de l'affichage du MMR quand sa valeur est zéro, dans le tableau de bord et l'overlay.
+- Added a supplemental Tracker.gg lookup when RLAPI omits Casual or Extra Modes.
+- Use the remembered player name so the fallback works after restarting.
+- Display an MMR of zero correctly on the dashboard and overlay.
 
 ## [2.5.1] — 2026-09-24
 
-- Première correction du fallback Casual et des modes Extra.
+- Initial fix for the Casual and Extra Mode fallback.
 
 ## [2.5.0] — 2026-09-24
 
-- Ajout du MMR Casual, des modes Extra (Hoops, Rumble, Dropshot, Snow Day) et du 4v4 classé dans le tableau de bord et l'overlay TAB.
-- Récupération et mise en cache de ces playlists via le serveur MMR et tracker.gg.
-- Sélection des playlists via des listes déroulantes dans les statistiques et les paramètres de l'overlay.
+- Added MMR for Casual, Extra Modes (Hoops, Rumble, Dropshot, Snow Day), and ranked 4v4 to the dashboard and TAB overlay.
+- Fetch and cache these playlists through the MMR server and tracker.gg.
+- Select playlists using menus in Statistics and overlay settings.
 
 ## [2.4.9] — 2026-09-24
 
-- Reconstruction de l'application et de l'installateur Windows à partir du code actuel.
+- Rebuilt the application and Windows installer from the current code.
 
 ## [2.4.8] — 2026-09-10
 
 ### ⚡ Freeze prevention during Rocket League
 
-- manette : accès XInput, HID DualSense et SDL regroupé dans un seul thread de lecture avec un snapshot partagé ; les threads de l'overlay ne touchent plus directement SDL en parallèle
-- XInput est privilégié avant les scans HID/SDL, et les recherches de périphérique sont espacées lorsqu'aucune manette n'est connectée
-- les overlays arrêtent leurs timers lorsqu'ils sont masqués, y compris les animations, le polling manette, le refresh du scoreboard et les contrôles de premier plan
-- correction du style click-through Windows et des appels de mise au premier plan pour éviter de perturber la fenêtre active de Rocket League
-- la boîte de configuration d'une touche manette s'interrompt proprement au lieu de terminer son thread brutalement
-- fermeture propre du lecteur manette lors de la fermeture de BakkyTrack
+- Consolidated XInput, DualSense HID, and SDL reads into one controller thread with a shared snapshot.
+- Check XInput first and throttle HID/SDL scans when no controller is connected.
+- Stop overlay timers when hidden, including animations, controller polling, scoreboard refreshes, and foreground checks.
+- Fixed Windows click-through styles and foreground calls so overlays do not interfere with the active Rocket League window.
+- The controller binding dialog now stops its worker cooperatively.
+- Stop the controller reader when BakkyTrack exits.
 
-### Vérification
+### Verification
 
-- import et compilation Python vérifiés
-- lecteur manette testé sans périphérique connecté
-- compteur de polls contrôlé : aucune énumération continue sans manette
+- Verified Python imports and compilation.
+- Tested the controller reader with no controller attached.
+- Checked the polling count and confirmed device enumeration was throttled.
 
 ## [2.4.7] — 2026-08-03
 

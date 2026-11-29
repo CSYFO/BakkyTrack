@@ -1,0 +1,67 @@
+import os
+from pathlib import Path
+import tempfile
+import unittest
+from unittest.mock import patch
+
+from PyQt6.QtCore import QLocale
+from PyQt6.QtWidgets import QApplication, QComboBox, QLabel, QLineEdit
+
+from i18n import LanguageManager, add_combo_item, bind_text, browser_locale, locale_for, message, number, tr
+
+
+class LocaleTests(unittest.TestCase):
+    def test_system_keeps_region_and_falls_back_to_english(self):
+        self.assertEqual(locale_for("system", QLocale("fr_CA")).name(), "fr_CA")
+        self.assertEqual(locale_for("system", QLocale("es_ES")).language(), QLocale.Language.English)
+        self.assertEqual(locale_for("invalid").language(), QLocale.Language.English)
+
+
+class TranslationTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        with patch.dict(os.environ, {"QT_QPA_PLATFORM": "offscreen"}):
+            cls.app = QApplication.instance() or QApplication([])
+
+    def setUp(self):
+        self.manager = LanguageManager(self.app, "en")
+
+    def tearDown(self):
+        for translator in self.manager.translators:
+            self.app.removeTranslator(translator)
+            translator.deleteLater()
+        QLocale.setDefault(QLocale.system())
+        self.app.processEvents()
+
+    def test_live_translation_keeps_input_and_combo_data(self):
+        label = bind_text(QLabel(), message("Dashboard"))
+        entry = bind_text(QLineEdit(), message("Automatic detection"), "setPlaceholderText")
+        entry.setText("typed text")
+        combo = QComboBox()
+        add_combo_item(combo, "English", "en")
+        add_combo_item(combo, message("Automatic"), "auto")
+        combo.setCurrentIndex(1)
+        changes = []
+        combo.currentIndexChanged.connect(changes.append)
+        for code, expected in (("de", "Übersicht"), ("fr", "Tableau de bord"), ("en", "Dashboard")):
+            self.manager.set_language(code)
+            self.app.processEvents()
+            self.assertEqual(label.text(), expected)
+            self.assertEqual(entry.text(), "typed text")
+            self.assertEqual(combo.currentData(), "auto")
+        self.assertEqual(changes, [])
+
+    def test_placeholders_plural_and_formatting_come_from_catalog(self):
+        self.manager.set_language("de")
+        self.assertEqual(tr("● Loading…"), "● Wird geladen …")
+        self.assertEqual(tr("✓ Found: {path}", path=r"D:\test"), r"✓ Gefunden: D:\test")
+        self.assertEqual(tr("✓ Configured in %n folder(s)", n=1), "✓ In 1 Ordner eingerichtet")
+        self.assertEqual(tr("✓ Configured in %n folder(s)", n=2), "✓ In 2 Ordnern eingerichtet")
+        self.assertEqual(number(109.27, 2), "109,27")
+        self.assertEqual(browser_locale(self.manager)["text"]["victory"], "SIEG")
+
+    def test_missing_catalog_uses_english_source(self):
+        with tempfile.TemporaryDirectory() as folder, patch("i18n.CATALOG_DIR", Path(folder)):
+            self.manager.set_language("fr")
+        self.assertEqual(self.manager.language, "en")
+        self.assertEqual(tr("Dashboard"), "Dashboard")
