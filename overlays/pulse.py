@@ -138,7 +138,7 @@ class _StatSeg(QWidget):
 
 class _PulseCard(QWidget):
     """
-    Overlay pulse ultra-compact : barre horizontale 400×40.
+    Ultra-compact Pulse overlay with a 400×40 horizontal bar.
     Premium design: satin background, micro-separators, two-tone WR bar.
     """
 
@@ -184,7 +184,7 @@ class _PulseCard(QWidget):
         lay.addWidget(sep())
         lay.addWidget(seg("stk",    message('STK'),  C_GREEN))
 
-    # ── Animation douce de la winrate bar ─────────────────────────────────
+    # ── Smooth win rate bar animation ─────────────────────────────────
     def _tick_winrate(self):
         diff = self._target_winrate - self._winrate
         if abs(diff) < 0.002:
@@ -194,7 +194,7 @@ class _PulseCard(QWidget):
             self._winrate += diff * 0.12
         self.update()
 
-    # ── Rendu ─────────────────────────────────────────────────────────────
+    # ── Rendering ─────────────────────────────────────────────────────────────
     def paintEvent(self, event):
         p = QPainter(self)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
@@ -249,7 +249,7 @@ class _PulseCard(QWidget):
         p.setBrush(QBrush(glow))
         p.drawPath(path)
 
-        # — Bordure fine ─────────────────────────────────────────────────
+        # — Thin border ─────────────────────────────────────────────────
         pen = QPen(QColor(40, 55, 90, 150))
         pen.setWidthF(0.8)
         p.setPen(pen)

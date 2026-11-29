@@ -1,5 +1,6 @@
 """BakkyTrack's Qt translations and locale-aware presentation helpers."""
 from dataclasses import dataclass, field
+import logging
 from pathlib import Path
 
 from PyQt6.QtCore import QCoreApplication, QDateTime, QEvent, QLibraryInfo, QLocale, QObject, QSignalBlocker, QTranslator
@@ -8,6 +9,7 @@ from PyQt6.QtGui import QFont, QFontMetricsF
 
 LANGUAGES = ("system", "en", "de", "fr")
 CATALOG_DIR = Path(__file__).resolve().parent / "translations"
+_LOG = logging.getLogger(__name__)
 
 
 def locale_for(preference, system_locale=None):
@@ -27,20 +29,25 @@ class LanguageManager:
         self.app = app
         self.language = "en"
         self.locale = None
+        self.preference = "system"
+        self.using_fallback = False
+        self._catalog_loaded = False
         self.translators = []
         self.set_language(preference)
 
     def set_language(self, preference):
-        locale = locale_for(preference)
-        if locale == self.locale:
+        self.preference = preference if preference in LANGUAGES else "en"
+        locale = locale_for(self.preference)
+        if locale == self.locale and self._catalog_loaded and not self.using_fallback:
             return
         language = locale.name().split("_")[0]
-        catalog = QTranslator(self.app)
-        loaded = catalog.load(str(CATALOG_DIR / f"bakkytrack_{language}.qm"))
-        if not loaded and language != "en":
+        catalog = self._load_catalog(language)
+        self.using_fallback = catalog is None and language != "en"
+        if self.using_fallback:
             locale = QLocale("en")
             language = "en"
-            loaded = catalog.load(str(CATALOG_DIR / "bakkytrack_en.qm"))
+            catalog = self._load_catalog(language)
+        self._catalog_loaded = catalog is not None
         self.locale = locale
         self.language = language
         QLocale.setDefault(locale)
@@ -56,13 +63,29 @@ class LanguageManager:
             self.translators.append(qt_catalog)
         else:
             qt_catalog.deleteLater()
-        if loaded:
+        if catalog is not None:
             self.app.installTranslator(catalog)
             self.translators.append(catalog)
-        else:
-            catalog.deleteLater()
         # A locale change also needs to refresh formatting when there is no catalog.
         QCoreApplication.sendEvent(self.app, QEvent(QEvent.Type.LanguageChange))
+
+    def _load_catalog(self, language):
+        path = CATALOG_DIR / f"bakkytrack_{language}.qm"
+        catalog = QTranslator(self.app)
+        if catalog.load(str(path)) and not catalog.isEmpty():
+            actual = catalog.language().replace("-", "_").split("_")[0]
+            if actual == language and catalog.translate(b"BakkyTrack", b"Language"):
+                return catalog
+            if actual != language:
+                reason = f"catalog declares {catalog.language()!r}, expected {language!r}"
+            else:
+                reason = "BakkyTrack language message is missing"
+        else:
+            reason = "file is missing" if not path.is_file() else "catalog is unreadable, invalid or empty"
+        _LOG.warning("Could not load translation catalog %s (%s). Using English%s.",
+                     path, reason, " source text" if language == "en" else " as fallback")
+        catalog.deleteLater()
+        return None
 
 
 def tr(source, *, n=-1, **values):

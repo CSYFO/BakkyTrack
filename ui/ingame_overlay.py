@@ -1,4 +1,4 @@
-"""ui/ingame_overlay.py — InGameMMROverlay (affichage MMR sur le Tab scoreboard RL)."""
+"""MMR overlay for the Rocket League scoreboard opened with Tab."""
 import math
 from PyQt6.QtCore    import Qt, QPointF, QRectF, QTimer
 from PyQt6.QtWidgets import QMainWindow, QWidget, QLabel, QApplication

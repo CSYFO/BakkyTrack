@@ -28,7 +28,7 @@ from ui.dialogs import (
 
 
 # ═══════════════════════════════════════════════════════════════════════════
-#  ONGLET 1 : STATS (TrakerTab + PlayerTab merged)
+#  STATS TAB
 # ═══════════════════════════════════════════════════════════════════════════
 class StatsTab(QWidget):
     """Tableau de bord : connexion, stats session, MMR, joueurs en match."""
@@ -56,7 +56,7 @@ class StatsTab(QWidget):
         intro.setStyleSheet(f"color:{C_MUTE};font-size:11px;background:transparent;")
         root.addWidget(intro)
 
-        # ── Barre de connexion ────────────────────────────────────────────
+        # ── Connection bar ────────────────────────────────────────────
         # The status of the connection and the detected player are now
         # permanently displayed in the upper band. These three labels
         # remain created (existing slots feed them) but are no longer
@@ -103,7 +103,7 @@ class StatsTab(QWidget):
         rank_v.addWidget(self._rank_lbl, alignment=Qt.AlignmentFlag.AlignCenter)
         ml.addLayout(rank_v)
 
-        # Bloc MMR
+        # MMR block
         mmr_v = QVBoxLayout()
         mmr_v.setSpacing(0)
         mmr_v.addWidget(lbl("MMR", C_MUTE, 8), alignment=Qt.AlignmentFlag.AlignCenter)
@@ -115,7 +115,7 @@ class StatsTab(QWidget):
         mmr_v.addWidget(self._delta_lbl, alignment=Qt.AlignmentFlag.AlignCenter)
         ml.addLayout(mmr_v)
 
-        # Bloc playlist
+        # Playlist block
         pl_v = QVBoxLayout()
         pl_v.setSpacing(4)
         pl_v.addWidget(lbl(message('PLAYLIST'), C_MUTE, 8), alignment=Qt.AlignmentFlag.AlignCenter)
@@ -170,7 +170,7 @@ class StatsTab(QWidget):
             setattr(self, f"_{attr}_lbl", tile.value_label)
         root.addLayout(info_row)
 
-        # ── Barre winrate (progression) ───────────────────────────────────
+        # ── Win rate progress bar ───────────────────────────────────
         self._wr_progress = QProgressBar()
         self._wr_progress.setRange(0, 100)
         self._wr_progress.setValue(0)
@@ -606,7 +606,7 @@ class OverlayAutoTab(QWidget):
         root.setContentsMargins(24, 18, 24, 24)
         root.setSpacing(14)
 
-        # ── Section : OVERLAY PRINCIPAL ───────────────────────────────────
+        # ── Main overlay ───────────────────────────────────
         root.addWidget(lbl(message('OVERLAY'), C_BLUE, 9, True))
         ov_card = card()
         ovl = QVBoxLayout(ov_card)
@@ -641,7 +641,7 @@ class OverlayAutoTab(QWidget):
         mode_row.addWidget(self._mode_combo)
         ovl.addLayout(mode_row)
 
-        # Affichage MMR
+        # MMR display
         mmr_row = QHBoxLayout()
         mmr_row.addWidget(lbl(message('MMR display:'), C_TEXT, 10))
         self._mmr_btns = {}
@@ -671,7 +671,7 @@ class OverlayAutoTab(QWidget):
         ovl.addLayout(rank_mode_row)
         root.addWidget(ov_card)
 
-        # ── Section : OVERLAY MANET ──────────────────────────────────────
+        # ── Controller overlay ──────────────────────────────────────
         ctrl_card = card()
         ctl = QVBoxLayout(ctrl_card)
         ctl.setContentsMargins(14, 10, 14, 10)
@@ -736,7 +736,7 @@ class OverlayAutoTab(QWidget):
         swatch_row.addStretch()
         ctl.addLayout(swatch_row)
 
-        # Slider teinte fine
+        # Fine hue slider
         hue_row = QHBoxLayout()
         hue_row.setSpacing(8)
         hue_row.addWidget(lbl("🎨", C_MUTE, 10))
@@ -788,7 +788,7 @@ class OverlayAutoTab(QWidget):
         ctl.addWidget(lbl(message('Drag the controller to move it. Scroll to resize it.'), C_MUTE, 8))
         root.addWidget(ctrl_card)
 
-        # ── Section : OVERLAY VITESSE BALLE ────────────────────────────────
+        # ── Ball speed overlay ────────────────────────────────
         root.addWidget(lbl(message('BALL SPEED OVERLAY'), C_BLUE, 9, True))
 
         ball_card = card()
@@ -920,7 +920,7 @@ class OverlayAutoTab(QWidget):
         # Connect the ball speed signal for display in the tab
         self.app.signals.ball_speed_updated.connect(self._on_ball_speed)
 
-        # ── Section : AUTOMATISATIONS ─────────────────────────────────────
+        # ── Automation ─────────────────────────────────────
         root.addWidget(hsep())
         root.addWidget(lbl(message('AUTOMATION'), C_BLUE, 9, True))
 
@@ -1140,7 +1140,7 @@ class OverlayAutoTab(QWidget):
         for sw_hue, sw_btn in self._ctrl_color_swatches.items():
             is_active = sw_hue == hue
             cur = sw_btn.styleSheet()
-            # Remplacer la bordure
+            # Replace the border
             if is_active:
                 new_ss = cur.replace("border:2px solid transparent;", "border:2px solid white;")
             else:
@@ -1260,7 +1260,7 @@ class OverlayAutoTab(QWidget):
             self._ball_overlay_win.move(cx - self._ball_overlay_win.width() // 2,
                                         cy - self._ball_overlay_win.height() // 2)
 
-        # Overlay principal
+        # Main overlay
         if hasattr(self.app, 'overlay_win') and self.app.overlay_win is not None:
             self.app.overlay_win.move(cx - self.app.overlay_win.width() // 2,
                                       cy - self.app.overlay_win.height() // 2)

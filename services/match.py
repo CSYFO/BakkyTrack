@@ -418,8 +418,11 @@ class MatchService:
         if report["match_guid"] == self._result_tracker.active_guid:
             self._match_result_saved = True
         score = f"{report['my_score']}-{report['opp_score']}"
+        source = report["result_source"]
+        if source == "score au départ":
+            source = "score at departure"
         self.signals.log_event.emit(
-            f"{report['result_source']} → {report['result'].upper()} ({score})")
+            f"{source} → {report['result'].upper()} ({score})")
         if hasattr(self.signals, "match_completed"):
             self.signals.match_completed.emit(report)
         else:

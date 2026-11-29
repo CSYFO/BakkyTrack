@@ -94,11 +94,14 @@ class TitleBar(QWidget):
     settings_clicked = pyqtSignal()
 
     def __init__(self, window, app_name="BakkyTrack", version="",
-                 handle="", theme="dark", lang="system", parent=None):
+                 handle="", theme="dark", lang="system", parent=None, *,
+                 effective_language="en", using_fallback=False):
         super().__init__(parent)
         self._win = window
         self._theme = theme
         self._lang = lang if lang in LANGUAGES else "en"
+        self._effective_language = effective_language
+        self._using_fallback = using_fallback
         self.setFixedHeight(TITLEBAR_HEIGHT)
         self.setObjectName("TitleBar")
         self.setStyleSheet(f"#TitleBar {{ background:{C_BG2}; border-bottom:1px solid {C_BG3}; }}")
@@ -146,7 +149,6 @@ class TitleBar(QWidget):
         self._lang_btn = QPushButton()
         self._lang_btn.setFixedHeight(26)
         self._lang_btn.setCursor(QCursor(Qt.CursorShape.PointingHandCursor))
-        bind_text(self._lang_btn, message("Language"), "setToolTip")
         self._lang_btn.setStyleSheet(f"""
             QPushButton {{ background:transparent; color:{C_TEXT};
                            border:none; border-radius:8px;
@@ -188,8 +190,10 @@ class TitleBar(QWidget):
         self._light_btn.setChecked(self._theme == "light")
         self._dark_btn.setChecked(self._theme == "dark")
 
-    def set_language(self, language):
+    def set_language(self, language, effective_language, using_fallback):
         self._lang = language
+        self._effective_language = effective_language
+        self._using_fallback = using_fallback
         self._sync_language_button()
 
     def _toggle_language(self):
@@ -206,10 +210,15 @@ class TitleBar(QWidget):
         menu.deleteLater()
 
     def _sync_language_button(self):
-        # No emoji flag: Windows does not return them and displays
-        # "FR"/"GB" in letters, which duplicated the wording.
-        text = message("System") if self._lang == "system" else self._lang.upper()
-        bind_text(self._lang_btn, text)
+        code = self._effective_language.upper()
+        bind_text(self._lang_btn, code)
+        if self._using_fallback:
+            tooltip = message("Language unavailable. Using English. Your preference is still selected in the menu.")
+        elif self._lang == "system":
+            tooltip = message("System default")
+        else:
+            tooltip = message("Language")
+        bind_text(self._lang_btn, tooltip, "setToolTip")
 
     def _toggle_max(self):
         if self._win.isMaximized() or self._win.isFullScreen():

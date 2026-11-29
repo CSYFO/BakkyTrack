@@ -188,7 +188,8 @@ class MainApp(QMainWindow):
             self, app_name="BakkyTrack", version=__version__,
             handle=self.config.get("titlebar_handle", "@Dataky_"),
             theme=self.config.get("ui_theme", "dark"),
-            lang=self.config.get("ui_language"))
+            lang=self.language.preference, effective_language=self.language.language,
+            using_fallback=self.language.using_fallback)
         self.titlebar.theme_toggled.connect(self._on_theme_toggled)
         self.titlebar.language_changed.connect(self._on_language_changed)
         self.titlebar.settings_clicked.connect(lambda: self._go_to_page(2))
@@ -552,12 +553,14 @@ class MainApp(QMainWindow):
         self._prompt_restart()
 
     def _on_language_changed(self, lang: str):
-        if lang not in LANGUAGES or self.config.get("ui_language") == lang:
+        if lang not in LANGUAGES:
             return
-        self.config["ui_language"] = lang
-        self.config.save()
+        if self.config.get("ui_language") != lang:
+            self.config["ui_language"] = lang
+            self.config.save()
         self.language.set_language(lang)
-        self.titlebar.set_language(lang)
+        self.titlebar.set_language(self.language.preference, self.language.language,
+                                   self.language.using_fallback)
         self.topbar.set_title(self._page_titles[self._pages.currentIndex()])
         state, text = self.match.connection_status
         self.topbar.set_status(state, text)
@@ -597,8 +600,8 @@ class MainApp(QMainWindow):
             env = dict(os.environ)
             for k in ("_MEIPASS", "_MEIPASS2"):
                 env.pop(k, None)
-            # La nouvelle instance attend la fin de celle-ci avant de prendre
-            # le mutex et le port HTTP local.
+            # The new instance waits for the current instance to exit
+            # before acquiring the mutex and the local HTTP port.
             env["BAKKYTRACK_RESTART_PARENT"] = str(os.getpid())
             subprocess.Popen(args, env=env, close_fds=True)
         except Exception as e:
@@ -1067,7 +1070,7 @@ class MainApp(QMainWindow):
     _RL_VARIANTS = ["rocketleague", "Rocket League", "RocketLeague"]
 
     def _rl_config_dirs_default(self):
-        """Emplacements d'installation classiques (Epic / Steam sur C:)."""
+        """Check the standard Epic and Steam installation paths on C:."""
         import os
         base_paths = [
             r"C:\Program Files\Epic Games", r"C:\Program Files (x86)\Epic Games",
@@ -1141,9 +1144,7 @@ class MainApp(QMainWindow):
         return found
 
     def _rl_config_dirs_from_running_process(self):
-        """Drop the file from RocketLeague.exe if it's already spinning.
-
-        Fonctionne quelle que soit l'installation (disque, launcher, portable)."""
+        """Find the config through the running game, regardless of install method."""
         import os
         found = []
         try:
@@ -1232,7 +1233,7 @@ class MainApp(QMainWindow):
         ]
         for label, strategy in strategies:
             if found:
-                break  # les emplacements standards ont suffi
+                break  # The standard locations were sufficient.
             try:
                 extra = strategy()
             except Exception as e:

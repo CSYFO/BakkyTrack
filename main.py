@@ -97,7 +97,7 @@ def _create_splash():
     p.setPen(_QtCore.PenStyle.NoPen)
     p.drawRoundedRect(0, 0, size[0], size[1], 12, 12)
     
-    # Bordure subtile
+    # Subtle border
     pen = QPen(QColor(26, 140, 255, 60))
     pen.setWidth(1)
     p.setPen(pen)
@@ -115,7 +115,7 @@ def _create_splash():
     p.setPen(QColor("#5A6A82"))
     p.drawText(24, 80, 300, 30, _QtCore.AlignmentFlag.AlignLeft | _QtCore.AlignmentFlag.AlignVCenter, tr('Rocket League Stats Tracker'))
     
-    # Indicateur de chargement
+    # Loading indicator
     font_small = _QFont("Segoe UI", 9, _QFont.Weight.Medium)
     p.setFont(font_small)
     p.setPen(QColor("#3AE08A"))
@@ -181,7 +181,7 @@ def main():
     win = MainApp(config=config, language=language)
     if icon: win.setWindowIcon(icon)
     
-    # Animation de fondu
+    # Fade animation
     win.setWindowOpacity(0.0)
     splash.finish(win)
     win.show()

@@ -116,7 +116,7 @@ class _HUDCard(QWidget):
         self._vals["mmr_line"] = mmr_val
         root.addLayout(mmr_row)
 
-        # Lignes W/L et STREAK
+        # Win/loss and streak rows
         def row_stat(key, label, color, size=13):
             r = QHBoxLayout(); r.setSpacing(6)
             lbl_w = bind_text(QLabel(), label)

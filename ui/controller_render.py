@@ -287,7 +287,7 @@ class ControllerCanvas(QWidget):
         w, h = LAYOUTS[self._type]["size"]
         return h / w
 
-    # ── Rendu ────────────────────────────────────────────────────────────
+    # ── Rendering ────────────────────────────────────────────────────────────
     def paintEvent(self, _event):
         lay = LAYOUTS[self._type]
         ref_w, ref_h = lay["size"]

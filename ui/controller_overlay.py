@@ -1,8 +1,8 @@
-"""ui/controller_overlay.py — ControllerOverlay : rendu 100 % Qt (SVG + canvas minimaliste).
+"""Controller overlay rendered entirely in Qt with SVG assets and a minimal canvas.
 
-The rendering used to pass through a QWebEngineView charging gamepad/overlay.html,
-which took Chromium (~196 MB) and launched a separate process. The same SVG are now
-designed by ControllerCanvas (ui/controller_render.py)."""
+Previously, QWebEngineView loaded gamepad/overlay.html using Chromium (~196 MB)
+in a separate process. ControllerCanvas in ui/controller_render.py now draws
+those same SVG assets directly."""
 from i18n import tr
 import sys, os, json, math
 from PyQt6.QtCore import Qt, QUrl, QTimer, QPoint, QRectF, QPointF

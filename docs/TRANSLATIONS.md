@@ -4,6 +4,8 @@
 
 English is the source and fallback language. The `ui_language` preference accepts `system`, `en`, `de`, and `fr`. System mode follows the first supported language from Qt’s system UI language preferences and uses its regional formatting. The title-bar menu applies the preference immediately.
 
+The button shows the active language and the menu keeps the saved preference checked. If the requested catalog is unavailable or invalid, BakkyTrack logs the reason and uses English. Select the checked preference again after restoring the catalog to retry without restarting.
+
 ## Marking strings
 
 - Use `tr("English source")` for text rendered on demand, such as a notification or a painter caption. Keep values outside the source string. Use named fields, for example `tr("Error: {error}", error=detail)`.
@@ -28,7 +30,11 @@ Extraction updates source locations and preserves existing translations. Compila
 
 ## Terminology for review
 
-- Rocket League's current German and French names for the extra modes, rank tiers and playlist variants should be checked against the game client. The catalogs retain established names where their localized labels are uncertain.
+- Epic's German support documentation confirms **Schneefrei**, **Großmeister**, and **Überschall-Legende**. BakkyTrack uses **Basketball** for Hoops as requested for this contribution. Epic's support wording is **Körbe**. German and French names that vary by playlist or game-client version still warrant review. [Rocket League Support](https://www.epicgames.com/help/c-37599050/c-32343914/a18475737?lang=de)
 - **Smurf**, **Free Play**, and the short overlay captions for wins, losses, streak and win rate use community terms and compact abbreviations. Native speakers should check that the abbreviations read naturally at their fixed display sizes.
 - OBS source names, capture methods, and options can vary by OBS version and language. Check the localized instructional text against the OBS version in use. The window titles OBS uses to find existing sources are stable.
 - The German UI and documentation are AI-assisted drafts pending native-speaker review.
+
+## Upstream README discrepancies
+
+The translations preserve the claims of the original README at `3c86ce9`. The original lists port `8000`, while the code defines the overlay server port as `49124`. The original names an Options tab and asks for a username, while the current application uses Settings and expects a 64-bit Steam ID for Steam. The original describes muting system or music audio on goals, while the current streamer-mode code mutes Rocket League audio in the lobby and restores it in-game.

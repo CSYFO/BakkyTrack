@@ -56,7 +56,7 @@ def hsep(parent=None):
     return s
 
 class _PillCard(QWidget):
-    """Overlay pill ultra-compact : barre horizontale fine 360×36."""
+    """Ultra-compact Pill overlay with a thin 360×36 horizontal bar."""
 
     def __init__(self):
         super().__init__()

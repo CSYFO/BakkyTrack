@@ -148,7 +148,7 @@ def get_playlist_pixmap(playlist_key, size: int = 28):
 from PyQt6.QtCore import QRectF, QByteArray
 from PyQt6.QtWidgets import QWidget, QVBoxLayout
 from PyQt6.QtGui import QPainter
-from PyQt6.QtSvg import QSvgRenderer  # noqa: F401 — requis explicitement pour PyInstaller
+from PyQt6.QtSvg import QSvgRenderer  # noqa: F401 — explicit import for PyInstaller
 
 THEMES_DIR = os.path.join(BASE_DIR, "themes")
 _THEME_NAMES = ["rl_classic", "victory", "defeat", "neon", "dark_minimal"]
@@ -483,11 +483,9 @@ def extract_auth_code(text: str) -> str:
     return ""
 
 def open_browser_and_wait_for_code(timeout=120) -> Optional[str]:
-    """
-    Ouvre le navigateur sur la page d'authentification Epic,
-    attend que l'utilisateur se connecte et tente de capturer le code d'autorisation
-    from the clipboard or URL.
-    Retourne le code (str) ou None.
+    """Open Epic's sign-in page and wait for an authorization code.
+
+    Extract the code from a copied response or URL. Return None on timeout.
     """
     from rlapi.egs import EGS
     egs = EGS()

@@ -2,7 +2,7 @@
 """
 Overlay 'prestige'  —  380 × 178 px
 ═══════════════════════════════════════════════════════════════════
-Style : holographique cristallin, multi-couches, animations 60 fps
+Style: layered crystalline hologram with animations at 60 fps
 ─────────────────────────────────────────────────────────────────
 Subtle hexagonal grid in the background
 Floating cyan particles with radial halos
@@ -105,7 +105,7 @@ class Overlay(QWidget):
         super().hideEvent(event)
 
     # ──────────────────────────────────────────────────────────────
-    #  Particules
+    #  Particles
     # ──────────────────────────────────────────────────────────────
     def _init_particles(self):
         W, H = OVERLAY_SIZE
@@ -148,7 +148,7 @@ class Overlay(QWidget):
         self.update()
 
     # ──────────────────────────────────────────────────────────────
-    #  paintEvent principal
+    #  Main paint event
     # ──────────────────────────────────────────────────────────────
     def paintEvent(self, event):
         p = QPainter(self)
@@ -202,7 +202,7 @@ class Overlay(QWidget):
         p.drawRoundedRect(rect, r, r)
 
     # ──────────────────────────────────────────────────────────────
-    #  Couche 2 — Grille hexagonale
+    #  Layer 2 — Hexagonal grid
     # ──────────────────────────────────────────────────────────────
     def _draw_hex_grid(self, p, W, H):
         p.save()
@@ -226,7 +226,7 @@ class Overlay(QWidget):
         p.restore()
 
     # ──────────────────────────────────────────────────────────────
-    #  Couche 3 — Particules flottantes
+    #  Layer 3 — Floating particles
     # ──────────────────────────────────────────────────────────────
     def _draw_particles(self, p):
         p.save()
@@ -252,7 +252,7 @@ class Overlay(QWidget):
         p.restore()
 
     # ──────────────────────────────────────────────────────────────
-    #  Couche 4 — Bordure prismatique
+    #  Layer 4 — Prismatic border
     # ──────────────────────────────────────────────────────────────
     def _draw_border(self, p, W, H):
         p.save()

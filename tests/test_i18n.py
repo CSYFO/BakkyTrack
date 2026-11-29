@@ -1,13 +1,15 @@
 import os
 from pathlib import Path
+import shutil
 import tempfile
 import unittest
 from unittest.mock import patch
 
 from PyQt6.QtCore import QLocale
-from PyQt6.QtWidgets import QApplication, QComboBox, QLabel, QLineEdit
+from PyQt6.QtWidgets import QApplication, QComboBox, QLabel, QLineEdit, QMainWindow
 
-from i18n import LanguageManager, add_combo_item, bind_text, browser_locale, locale_for, message, number, tr
+from i18n import CATALOG_DIR, LanguageManager, add_combo_item, bind_text, browser_locale, locale_for, message, number, tr
+from ui.titlebar import TitleBar
 
 
 class LocaleTests(unittest.TestCase):
@@ -62,6 +64,48 @@ class TranslationTests(unittest.TestCase):
 
     def test_missing_catalog_uses_english_source(self):
         with tempfile.TemporaryDirectory() as folder, patch("i18n.CATALOG_DIR", Path(folder)):
-            self.manager.set_language("fr")
+            with self.assertLogs("i18n", "WARNING") as log:
+                self.manager.set_language("fr")
+        self.assertIn("file is missing", " ".join(log.output))
+        self.assertEqual(self.manager.preference, "fr")
         self.assertEqual(self.manager.language, "en")
         self.assertEqual(tr("Dashboard"), "Dashboard")
+
+    def test_system_fallback_can_recover_without_changing_preference_or_input(self):
+        entry = QLineEdit("typed text")
+        window = QMainWindow()
+        bar = TitleBar(window)
+        with tempfile.TemporaryDirectory() as folder:
+            local = Path(folder)
+            catalog = local / "bakkytrack_fr.qm"
+            catalog.write_bytes(b"corrupt")
+            shutil.copyfile(CATALOG_DIR / "bakkytrack_en.qm", local / "bakkytrack_en.qm")
+            with patch("i18n.CATALOG_DIR", local), patch(
+                "i18n.locale_for", side_effect=lambda pref: locale_for(pref, QLocale("fr_CA"))
+            ):
+                with self.assertLogs("i18n", "WARNING") as log:
+                    self.manager.set_language("system")
+                self.assertIn("invalid", " ".join(log.output))
+                bar.set_language(self.manager.preference, self.manager.language, self.manager.using_fallback)
+                self.assertEqual(bar._lang_btn.text(), "EN")
+                self.assertIn("Using English", bar._lang_btn.toolTip())
+                self.assertEqual(self.manager.preference, "system")
+                shutil.copyfile(CATALOG_DIR / "bakkytrack_fr.qm", catalog)
+                self.manager.set_language("system")
+                bar.set_language(self.manager.preference, self.manager.language, self.manager.using_fallback)
+                self.assertEqual(bar._lang_btn.text(), "FR")
+                self.assertEqual(self.manager.locale.name(), "fr_CA")
+                self.assertEqual(entry.text(), "typed text")
+                self.assertEqual(tr("Dashboard"), "Tableau de bord")
+
+    def test_wrong_language_catalog_falls_back(self):
+        with tempfile.TemporaryDirectory() as folder:
+            local = Path(folder)
+            shutil.copyfile(CATALOG_DIR / "bakkytrack_fr.qm", local / "bakkytrack_de.qm")
+            shutil.copyfile(CATALOG_DIR / "bakkytrack_en.qm", local / "bakkytrack_en.qm")
+            with patch("i18n.CATALOG_DIR", local), self.assertLogs("i18n", "WARNING") as log:
+                self.manager.set_language("de")
+        self.assertIn("expected 'de'", " ".join(log.output))
+        self.assertEqual(self.manager.preference, "de")
+        self.assertTrue(self.manager.using_fallback)
+        self.assertEqual(self.manager.language, "en")

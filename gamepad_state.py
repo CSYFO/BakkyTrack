@@ -24,7 +24,7 @@ os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
 #   pip install dualsense-controller
 #
 #   This backend reads directly the HID USB/Bluetooth of the DualSense without
-#   passer par XInput ni SDL2. Il fonctionne sur Windows, macOS et Linux
+#   bypasses XInput and SDL2. It works on Windows, macOS, and Linux
 #   (udev rules required on Linux: see README of the project).
 #
 #   Mapping used : Mapping.NORMALIZED
@@ -41,7 +41,7 @@ try:
     _HAS_DSC = True
 except (ImportError, OSError):
     # ImportError: dualsense-controller not installed
-    # OSError     : hidapi DLL/SO introuvable (pip install hidapi)
+    # OSError     : hidapi shared library missing (pip install hidapi)
     _DSC = _DSCMapping = None
     _HAS_DSC = False
 
@@ -293,7 +293,7 @@ def pump():
     Thread-safe: SDL pump is serialized with controllers via
     _cache_lock — SDL is not thread-safe and competing calls
     (overlay controller on the GUI thread + hotkey loop in the background)
-    caused freezes dependent on the machine/du driver.
+    caused freezes on some machines or drivers.
 
     Call became optional: get_gamepad_state() pumpes
     already itself when the backend pygame is used.
@@ -614,9 +614,9 @@ def shutdown():
 def print_raw_state():
     import time
     if not _HAS_PG and not _HAS_DSC:
-        print("Aucun backend disponible (pygame et dualsense-controller manquants).")
+        print("No backend available (pygame and dualsense-controller are missing).")
         return
-    print("En attente d'une manette… (Ctrl+C pour quitter)\n")
+    print("Waiting for a controller… (Ctrl+C to quit)\n")
     last_name = None
     while True:
         pump()
@@ -651,16 +651,16 @@ def print_raw_state():
                     "LT": round(dc.left_trigger.value or 0, 3),
                     "RT": round(dc.right_trigger.value or 0, 3),
                 }
-                print(f"\rAppuyés={pressed}  Axes={axes}   ", end="", flush=True)
+                print(f"\rPressed={pressed}  Axes={axes}   ", end="", flush=True)
             except Exception as e:
-                print(f"\r[erreur lecture DualSense: {e}]", end="", flush=True)
+                print(f"\r[DualSense read error: {e}]", end="", flush=True)
             time.sleep(0.05)
             continue
 
         # ── Backend 1/2 : XInput / joystick brut ──────────────────────
         joy = _get_joy_fb()
         if joy is None:
-            print("\r[aucune manette]", end="", flush=True)
+            print("\r[no controller]", end="", flush=True)
             time.sleep(0.2)
             continue
 

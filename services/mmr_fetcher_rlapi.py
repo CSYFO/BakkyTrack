@@ -120,7 +120,7 @@ class RLAPIMmrFetcher:
                     self.signals.log_event.emit(tr('[Render] Request for {id} failed: {error}', id=epic_id, error=err))
                     return None
             except (http.client.HTTPException, ConnectionError, OSError) as e:
-                # Connexion douteuse : on la ferme, elle ne retourne jamais au pool
+                # Close the suspect connection so it cannot return to the pool.
                 conn_ok = False
                 try: conn.close()
                 except Exception: pass
@@ -178,7 +178,7 @@ class RLAPIMmrFetcher:
         """
         target_id = user_id or username
         if not target_id:
-            raise Exception("Aucun ID fourni")
+            raise Exception("No account ID provided")
 
         self.signals.log_event.emit(tr('[Render] Requesting MMR for {id}', id=target_id))
         data = self._api_call(target_id)

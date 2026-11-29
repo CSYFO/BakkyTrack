@@ -71,7 +71,7 @@ class _ScoreboardCard(QWidget):
         root.setContentsMargins(0, 0, 0, 0)
         root.setSpacing(0)
 
-        # ── Barre top : Wins vs Losses ──────────────────────────────────────
+        # ── Top bar: wins versus losses ──────────────────────────────────────
         top = QWidget()
         top.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
         top.setFixedHeight(32)

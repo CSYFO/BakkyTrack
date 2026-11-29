@@ -71,7 +71,7 @@ class _GlassmorphCard(QWidget):
         root.setContentsMargins(20, 14, 20, 14)
         root.setSpacing(8)
 
-        # Titre
+        # Title
         title = bind_text(QLabel(), message('ROCKET LEAGUE STATS'))
         title.setAlignment(Qt.AlignmentFlag.AlignCenter)
         title.setStyleSheet(

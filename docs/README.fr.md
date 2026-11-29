@@ -70,7 +70,7 @@ L'application analyse le trafic de données du jeu pour déclencher des sons per
 * **Auto-Freeplay** : Vous envoie automatiquement en entraînement libre à la fin d'un match.
 
 ### 🌐 6. Serveur API local HTTP & SSE (Web Source)
-BakkyTrack intègre un micro-serveur HTTP local sur le port **49124** qui tourne en arrière-plan :
+BakkyTrack intègre un micro-serveur HTTP sur le port **8000** qui tourne en arrière-plan :
 - **Flux SSE (`/events`)** : Envoie des mises à jour de stats en temps réel (Server-Sent Events) pour alimenter des pages web tierces ou des sources de navigateur OBS.
 - **REST API (`/stats`)** : Renvoie un payload JSON complet de vos données de session.
 
@@ -97,9 +97,9 @@ python main.py
 
 ## ⚙️ Configuration Rapide
 
-1. **Pseudo** : Dans **Paramètres**, renseignez votre plateforme (Epic, Steam...) et votre pseudo exact si la détection automatique échoue. Pour Steam, utilisez votre Steam ID 64 bits.
+1. **Pseudo** : Dans l'onglet `Options`, renseignez votre plateforme (Epic, Steam...) et votre pseudo exact.
 2. **Lancer le jeu** : Démarrez Rocket League. BakkyTrack détectera automatiquement le jeu et commencera le suivi.
-3. **Webhook Discord** : Dans **Paramètres**, cochez « Envoyer le résultat sur Discord » et collez votre lien de webhook Discord pour recevoir des récapitulatifs automatiques de vos matchs.
+3. **Webhook Discord** : Dans l'onglet `Options`, cochez "Envoyer le résultat sur Discord" et collez votre lien de Webhook Discord pour recevoir des récapitulatifs automatiques de vos matchs.
 4. **Changement de Scène OBS** : Configurez votre OBS WebSocket (Host, Port, Mot de passe) pour que le logiciel change de scène entre vos phases en jeu (`In-Game`) et dans le lobby (`Lobby`).
 
 ## À propos des traductions

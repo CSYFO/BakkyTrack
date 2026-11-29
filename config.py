@@ -84,7 +84,7 @@ def id_from_primary_id(primary_id: str) -> str:
     parts = primary_id.split("|")
     return parts[1] if len(parts) >= 2 else primary_id
 
-# ── Contexte SSL — embarque certifi si disponible (fix PyInstaller) ───────
+# ── SSL context — use bundled certifi when available (PyInstaller) ───────
 try:
     import certifi as _certifi
     SSL_CTX = _ssl.create_default_context(cafile=_certifi.where())

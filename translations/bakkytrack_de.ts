@@ -74,16 +74,16 @@
     <message>
       <location filename="../ui/tabs.py" line="792" />
       <source>BALL SPEED OVERLAY</source>
-      <translation>BALLTEMPO-OVERLAY</translation>
+      <translation>BALLGESCHWINDIGKEITS-OVERLAY</translation>
     </message>
     <message>
-      <location filename="../i18n.py" line="230" />
+      <location filename="../i18n.py" line="253" />
       <location filename="../utils.py" line="424" />
       <source>BETTER LUCK NEXT TIME</source>
       <translation>VIEL GLÜCK BEIM NÄCHSTEN MAL</translation>
     </message>
     <message>
-      <location filename="../i18n.py" line="237" />
+      <location filename="../i18n.py" line="260" />
       <location filename="../overlay_widgets.py" line="1380" />
       <source>BLUE</source>
       <translation>BLAU</translation>
@@ -96,12 +96,12 @@
     <message>
       <location filename="../ui/tabs.py" line="573" />
       <source>Badge HUD</source>
-      <translation>Abzeichen-HUD</translation>
+      <translation>Badge HUD</translation>
     </message>
     <message>
       <location filename="../ui/tabs.py" line="574" />
       <source>Badge HUD 2</source>
-      <translation>Abzeichen-HUD 2</translation>
+      <translation>Badge HUD 2</translation>
     </message>
     <message>
       <location filename="../overlay_widgets.py" line="1707" />
@@ -115,7 +115,7 @@
       <translation>BakkyTrack läuft bereits.</translation>
     </message>
     <message>
-      <location filename="../ui/main_window.py" line="1031" />
+      <location filename="../ui/main_window.py" line="1034" />
       <source>BakkyTrack v{version} is available!
 
 {notes}</source>
@@ -144,7 +144,7 @@
       <translation>Blau</translation>
     </message>
     <message>
-      <location filename="../i18n.py" line="187" />
+      <location filename="../i18n.py" line="210" />
       <source>Bronze</source>
       <translation>Bronze</translation>
     </message>
@@ -156,7 +156,7 @@
     <message>
       <location filename="../ui/dialogs.py" line="29" />
       <source>CAPTURE A KEY</source>
-      <translation>TASTE ERFASSEN</translation>
+      <translation>TASTE FESTLEGEN</translation>
     </message>
     <message>
       <location filename="../ui/tabs.py" line="1574" />
@@ -181,22 +181,22 @@
     <message>
       <location filename="../ui/dialogs.py" line="39" />
       <location filename="../ui/dialogs.py" line="216" />
-      <location filename="../ui/main_window.py" line="1040" />
+      <location filename="../ui/main_window.py" line="1043" />
       <source>Cancel</source>
       <translation>Abbrechen</translation>
     </message>
     <message>
       <location filename="../ui/dialogs.py" line="17" />
       <source>Capture a key</source>
-      <translation>Taste erfassen</translation>
+      <translation>Taste festlegen</translation>
     </message>
     <message>
-      <location filename="../i18n.py" line="199" />
+      <location filename="../i18n.py" line="222" />
       <source>Casual</source>
       <translation>Ungewertet</translation>
     </message>
     <message>
-      <location filename="../i18n.py" line="192" />
+      <location filename="../i18n.py" line="215" />
       <source>Champion</source>
       <translation>Champion</translation>
     </message>
@@ -219,7 +219,7 @@
     <message>
       <location filename="../ui/tabs.py" line="576" />
       <source>Classic banner</source>
-      <translation>Klassisches Banner</translation>
+      <translation>Classic Banner</translation>
     </message>
     <message>
       <location filename="../ui/players_overlay.py" line="44" />
@@ -234,7 +234,7 @@
     <message>
       <location filename="../ui/tabs.py" line="577" />
       <source>Compact</source>
-      <translation>Kompakt</translation>
+      <translation>Compact</translation>
     </message>
     <message>
       <location filename="../ui/tabs.py" line="1011" />
@@ -282,7 +282,7 @@
       <translation>MMR konnte nicht vom Render-Server abgerufen werden.</translation>
     </message>
     <message>
-      <location filename="../i18n.py" line="233" />
+      <location filename="../i18n.py" line="256" />
       <source>Current rank</source>
       <translation>Aktueller Rang</translation>
     </message>
@@ -292,7 +292,7 @@
       <translation>Cyan</translation>
     </message>
     <message>
-      <location filename="../i18n.py" line="228" />
+      <location filename="../i18n.py" line="251" />
       <location filename="../utils.py" line="402" />
       <source>DEFEAT</source>
       <translation>NIEDERLAGE</translation>
@@ -338,8 +338,8 @@
       <translation>Dunkel und minimalistisch</translation>
     </message>
     <message>
-      <location filename="../ui/main_window.py" line="582" />
-      <location filename="../ui/titlebar.py" line="138" />
+      <location filename="../ui/main_window.py" line="585" />
+      <location filename="../ui/titlebar.py" line="141" />
       <source>Dark theme</source>
       <translation>Dunkles Design</translation>
     </message>
@@ -382,7 +382,7 @@
       <translation>Smurfs erkennen</translation>
     </message>
     <message>
-      <location filename="../i18n.py" line="191" />
+      <location filename="../i18n.py" line="214" />
       <source>Diamond</source>
       <translation>Diamant</translation>
     </message>
@@ -403,22 +403,22 @@
       <location filename="../ui/shell.py" line="150" />
       <location filename="../ui/tabs.py" line="66" />
       <source>Disconnected</source>
-      <translation>Getrennt</translation>
+      <translation>Nicht verbunden</translation>
     </message>
     <message>
-      <location filename="../ui/main_window.py" line="1033" />
+      <location filename="../ui/main_window.py" line="1036" />
       <source>Download and install it now?</source>
       <translation>Jetzt herunterladen und installieren?</translation>
     </message>
     <message>
-      <location filename="../ui/main_window.py" line="1060" />
+      <location filename="../ui/main_window.py" line="1063" />
       <source>Download failed:
 {error}</source>
       <translation>Download fehlgeschlagen:
 {error}</translation>
     </message>
     <message>
-      <location filename="../ui/main_window.py" line="1039" />
+      <location filename="../ui/main_window.py" line="1042" />
       <source>Downloading update…</source>
       <translation>Update wird heruntergeladen …</translation>
     </message>
@@ -433,7 +433,7 @@
       <translation>Ziehe das Overlay an die gewünschte Bildschirmposition.</translation>
     </message>
     <message>
-      <location filename="../i18n.py" line="206" />
+      <location filename="../i18n.py" line="229" />
       <source>Dropshot</source>
       <translation>Dropshot</translation>
     </message>
@@ -445,10 +445,10 @@
     <message>
       <location filename="../ui/tutorial.py" line="24" />
       <source>Enter Free Play</source>
-      <translation>Freies Training starten</translation>
+      <translation>Freies Spiel starten</translation>
     </message>
     <message>
-      <location filename="../ui/main_window.py" line="1229" />
+      <location filename="../ui/main_window.py" line="1230" />
       <source>Epic manifests</source>
       <translation>Epic-Manifeste</translation>
     </message>
@@ -466,7 +466,7 @@
     <message>
       <location filename="../ui/tabs.py" line="55" />
       <source>Everything you need for your session, in one place.</source>
-      <translation>Alles für deine Sitzung an einem Ort.</translation>
+      <translation>Alles für deine Session an einem Ort.</translation>
     </message>
     <message>
       <location filename="../ui/tabs.py" line="263" />
@@ -537,17 +537,17 @@ Der gespeicherte Benutzername und die zwischengespeicherten MMR-Werte werden gel
     <message>
       <location filename="../ui/tabs.py" line="977" />
       <source>Free Play delay:</source>
-      <translation>Verzögerung des Trainingsstarts:</translation>
+      <translation>Verzögerung für Freies Spiel:</translation>
     </message>
     <message>
       <location filename="../ui/tabs.py" line="976" />
       <source>Free Play key:</source>
-      <translation>Taste für freies Training:</translation>
+      <translation>Taste für Freies Spiel:</translation>
     </message>
     <message>
       <location filename="../ui/tabs.py" line="580" />
       <source>Frosted glass</source>
-      <translation>Milchglas</translation>
+      <translation>Glassmorphism</translation>
     </message>
     <message>
       <location filename="../ui/tutorial.py" line="155" />
@@ -562,17 +562,17 @@ Der gespeicherte Benutzername und die zwischengespeicherten MMR-Werte werden gel
     <message>
       <location filename="../ui/tabs.py" line="579" />
       <source>Gauge</source>
-      <translation>Rundanzeige</translation>
+      <translation>Gauge</translation>
     </message>
     <message>
-      <location filename="../i18n.py" line="189" />
+      <location filename="../i18n.py" line="212" />
       <source>Gold</source>
       <translation>Gold</translation>
     </message>
     <message>
-      <location filename="../i18n.py" line="193" />
+      <location filename="../i18n.py" line="216" />
       <source>Grand Champion</source>
-      <translation>Großchampion</translation>
+      <translation>Großmeister</translation>
     </message>
     <message>
       <location filename="../ui/tabs.py" line="719" />
@@ -601,9 +601,9 @@ Der gespeicherte Benutzername und die zwischengespeicherten MMR-Werte werden gel
       <translation>Verlauf nicht verfügbar: {error}</translation>
     </message>
     <message>
-      <location filename="../i18n.py" line="204" />
+      <location filename="../i18n.py" line="227" />
       <source>Hoops</source>
-      <translation>Körbe</translation>
+      <translation>Basketball</translation>
     </message>
     <message>
       <location filename="../ui/tabs.py" line="1541" />
@@ -664,13 +664,13 @@ Der gespeicherte Benutzername und die zwischengespeicherten MMR-Werte werden gel
       <translation>N</translation>
     </message>
     <message>
-      <location filename="../i18n.py" line="239" />
+      <location filename="../i18n.py" line="262" />
       <location filename="../ui/tabs.py" line="816" />
       <source>LIVE</source>
       <translation>LIVE</translation>
     </message>
     <message>
-      <location filename="../i18n.py" line="225" />
+      <location filename="../i18n.py" line="248" />
       <location filename="../overlay_widgets.py" line="272" />
       <location filename="../overlays/badge_hud.py" line="48" />
       <location filename="../overlays/banner.py" line="147" />
@@ -684,7 +684,7 @@ Der gespeicherte Benutzername und die zwischengespeicherten MMR-Werte werden gel
       <translation>NIEDERLAGEN IN FOLGE: {count}</translation>
     </message>
     <message>
-      <location filename="../i18n.py" line="235" />
+      <location filename="../i18n.py" line="258" />
       <location filename="../overlay_widgets.py" line="125" />
       <location filename="../overlay_widgets.py" line="433" />
       <location filename="../overlay_widgets.py" line="684" />
@@ -700,9 +700,14 @@ Der gespeicherte Benutzername und die zwischengespeicherten MMR-Werte werden gel
       <translation>NIEDERLAGEN</translation>
     </message>
     <message>
-      <location filename="../ui/titlebar.py" line="149" />
+      <location filename="../ui/titlebar.py" line="220" />
       <source>Language</source>
       <translation>Sprache</translation>
+    </message>
+    <message>
+      <location filename="../ui/titlebar.py" line="216" />
+      <source>Language unavailable. Using English. Your preference is still selected in the menu.</source>
+      <translation>Sprache nicht verfügbar. Die App verwendet Englisch. Deine Auswahl bleibt im Menü gespeichert.</translation>
     </message>
     <message>
       <location filename="../ui/tutorial.py" line="17" />
@@ -740,8 +745,8 @@ Der gespeicherte Benutzername und die zwischengespeicherten MMR-Werte werden gel
       <translation>Kein Ergebnis beim Verlassen. Das Match lief noch nicht, war unentschieden oder hatte keinen bekannten Sieger.</translation>
     </message>
     <message>
-      <location filename="../ui/main_window.py" line="582" />
-      <location filename="../ui/titlebar.py" line="137" />
+      <location filename="../ui/main_window.py" line="585" />
+      <location filename="../ui/titlebar.py" line="140" />
       <source>Light theme</source>
       <translation>Helles Design</translation>
     </message>
@@ -781,7 +786,7 @@ Der gespeicherte Benutzername und die zwischengespeicherten MMR-Werte werden gel
       <translation>Gesamtlautstärke</translation>
     </message>
     <message>
-      <location filename="../i18n.py" line="231" />
+      <location filename="../i18n.py" line="254" />
       <source>Match ended</source>
       <translation>Match beendet</translation>
     </message>
@@ -796,7 +801,7 @@ Der gespeicherte Benutzername und die zwischengespeicherten MMR-Werte werden gel
       <translation>Match beendet: {result}</translation>
     </message>
     <message>
-      <location filename="../i18n.py" line="232" />
+      <location filename="../i18n.py" line="255" />
       <source>Match won!</source>
       <translation>Match gewonnen!</translation>
     </message>
@@ -818,7 +823,7 @@ Der gespeicherte Benutzername und die zwischengespeicherten MMR-Werte werden gel
     <message>
       <location filename="../ui/tutorial.py" line="58" />
       <source>My MMR is missing</source>
-      <translation>Meine MMR fehlt</translation>
+      <translation>Meine MMR wird nicht angezeigt</translation>
     </message>
     <message>
       <location filename="../ui/tabs.py" line="1842" />
@@ -870,12 +875,12 @@ Der gespeicherte Benutzername und die zwischengespeicherten MMR-Werte werden gel
       <translation>OBS WEBSOCKET</translation>
     </message>
     <message>
-      <location filename="../i18n.py" line="240" />
+      <location filename="../i18n.py" line="263" />
       <source>OFFLINE</source>
       <translation>OFFLINE</translation>
     </message>
     <message>
-      <location filename="../i18n.py" line="238" />
+      <location filename="../i18n.py" line="261" />
       <location filename="../overlay_widgets.py" line="1399" />
       <source>ORANGE</source>
       <translation>ORANGE</translation>
@@ -916,7 +921,7 @@ Der gespeicherte Benutzername und die zwischengespeicherten MMR-Werte werden gel
       <translation>Orbit</translation>
     </message>
     <message>
-      <location filename="../ui/main_window.py" line="965" />
+      <location filename="../ui/main_window.py" line="968" />
       <source>Overlay '{name}' was not found.</source>
       <translation>Overlay „{name}“ wurde nicht gefunden.</translation>
     </message>
@@ -983,7 +988,7 @@ Der gespeicherte Benutzername und die zwischengespeicherten MMR-Werte werden gel
     <message>
       <location filename="../ui/tabs.py" line="585" />
       <source>Pill</source>
-      <translation>Kapsel</translation>
+      <translation>Pill</translation>
     </message>
     <message>
       <location filename="../ui/tabs.py" line="716" />
@@ -996,7 +1001,7 @@ Der gespeicherte Benutzername und die zwischengespeicherten MMR-Werte werden gel
       <translation>Plattform:</translation>
     </message>
     <message>
-      <location filename="../i18n.py" line="190" />
+      <location filename="../i18n.py" line="213" />
       <source>Platinum</source>
       <translation>Platin</translation>
     </message>
@@ -1044,7 +1049,7 @@ Der gespeicherte Benutzername und die zwischengespeicherten MMR-Werte werden gel
     <message>
       <location filename="../ui/tabs.py" line="587" />
       <source>Pulse</source>
-      <translation>Puls</translation>
+      <translation>Pulse</translation>
     </message>
     <message>
       <location filename="../ui/tabs.py" line="715" />
@@ -1054,7 +1059,7 @@ Der gespeicherte Benutzername und die zwischengespeicherten MMR-Werte werden gel
     <message>
       <location filename="../ui/tutorial.py" line="43" />
       <source>Queue again, enter Free Play, or send “gg” automatically after a match. Each action has an adjustable delay.</source>
-      <translation>Suche nach einem Match automatisch ein neues Match, starte freies Training oder sende „gg“. Die Verzögerung jeder Aktion ist einstellbar.</translation>
+      <translation>Suche nach dem Match automatisch ein neues Match, starte Freies Spiel oder sende „gg“. Für jede Aktion kannst du eine Verzögerung einstellen.</translation>
     </message>
     <message>
       <location filename="../ui/tabs.py" line="964" />
@@ -1082,7 +1087,7 @@ Der gespeicherte Benutzername und die zwischengespeicherten MMR-Werte werden gel
     <message>
       <location filename="../overlays/modern.py" line="94" />
       <source>RANKED SESSION</source>
-      <translation>RANGLISTEN-SITZUNG</translation>
+      <translation>RANGLISTEN-SESSION</translation>
     </message>
     <message>
       <location filename="../ui/tabs.py" line="261" />
@@ -1101,24 +1106,24 @@ Der gespeicherte Benutzername und die zwischengespeicherten MMR-Werte werden gel
       <translation>ROCKET-LEAGUE-STATISTIK</translation>
     </message>
     <message>
-      <location filename="../i18n.py" line="201" />
+      <location filename="../i18n.py" line="224" />
       <source>Ranked Doubles 2v2</source>
-      <translation>Ranglisten-Doppel 2v2</translation>
+      <translation>Rangliste 2v2</translation>
     </message>
     <message>
-      <location filename="../i18n.py" line="200" />
+      <location filename="../i18n.py" line="223" />
       <source>Ranked Duel 1v1</source>
-      <translation>Ranglisten-Duell 1v1</translation>
+      <translation>Rangliste 1v1</translation>
     </message>
     <message>
-      <location filename="../i18n.py" line="203" />
+      <location filename="../i18n.py" line="226" />
       <source>Ranked Quads 4v4</source>
-      <translation>Ranglisten-Vierer 4v4</translation>
+      <translation>Rangliste 4v4</translation>
     </message>
     <message>
-      <location filename="../i18n.py" line="202" />
+      <location filename="../i18n.py" line="225" />
       <source>Ranked Standard 3v3</source>
-      <translation>Ranglisten-Standard 3v3</translation>
+      <translation>Rangliste 3v3</translation>
     </message>
     <message>
       <location filename="../ui/tabs.py" line="81" />
@@ -1143,7 +1148,7 @@ Der gespeicherte Benutzername und die zwischengespeicherten MMR-Werte werden gel
     <message>
       <location filename="../ui/tabs.py" line="296" />
       <source>Reset session</source>
-      <translation>Sitzung zurücksetzen</translation>
+      <translation>Session zurücksetzen</translation>
     </message>
     <message>
       <location filename="../ui/tutorial.py" line="21" />
@@ -1161,12 +1166,12 @@ Der gespeicherte Benutzername und die zwischengespeicherten MMR-Werte werden gel
       <translation>Rocket League – Klassisch</translation>
     </message>
     <message>
-      <location filename="../i18n.py" line="223" />
+      <location filename="../i18n.py" line="246" />
       <source>Rocket League Neon Overlay</source>
       <translation>Rocket-League-Neon-Overlay</translation>
     </message>
     <message>
-      <location filename="../i18n.py" line="222" />
+      <location filename="../i18n.py" line="245" />
       <source>Rocket League Overlay</source>
       <translation>Rocket-League-Overlay</translation>
     </message>
@@ -1186,14 +1191,14 @@ Der gespeicherte Benutzername und die zwischengespeicherten MMR-Werte werden gel
       <translation>Rocket-League-Installationsordner</translation>
     </message>
     <message>
-      <location filename="../i18n.py" line="205" />
+      <location filename="../i18n.py" line="228" />
       <source>Rumble</source>
       <translation>Rumble</translation>
     </message>
     <message>
       <location filename="../overlays/Aurora .py" line="298" />
       <source>SESSION</source>
-      <translation>SITZUNG</translation>
+      <translation>SESSION</translation>
     </message>
     <message>
       <location filename="../ui/tabs.py" line="1452" />
@@ -1225,7 +1230,7 @@ Der gespeicherte Benutzername und die zwischengespeicherten MMR-Werte werden gel
       <translation>SERIE</translation>
     </message>
     <message>
-      <location filename="../i18n.py" line="226" />
+      <location filename="../i18n.py" line="249" />
       <location filename="../overlay_widgets.py" line="121" />
       <location filename="../overlay_widgets.py" line="274" />
       <location filename="../overlay_widgets.py" line="435" />
@@ -1269,7 +1274,7 @@ Der gespeicherte Benutzername und die zwischengespeicherten MMR-Werte werden gel
     <message>
       <location filename="../ui/tabs.py" line="588" />
       <source>Scoreboard</source>
-      <translation>Punktetafel</translation>
+      <translation>Scoreboard</translation>
     </message>
     <message>
       <location filename="../ui/tabs.py" line="1581" />
@@ -1289,7 +1294,7 @@ Der gespeicherte Benutzername und die zwischengespeicherten MMR-Werte werden gel
     <message>
       <location filename="../ui/main_window.py" line="150" />
       <location filename="../ui/main_window.py" line="153" />
-      <location filename="../ui/titlebar.py" line="159" />
+      <location filename="../ui/titlebar.py" line="161" />
       <source>Settings</source>
       <translation>Einstellungen</translation>
     </message>
@@ -1301,7 +1306,7 @@ Der gespeicherte Benutzername und die zwischengespeicherten MMR-Werte werden gel
     <message>
       <location filename="../ui/tabs.py" line="805" />
       <source>Show the ball speed</source>
-      <translation>Zeigt das Balltempo</translation>
+      <translation>Ballgeschwindigkeit anzeigen</translation>
     </message>
     <message>
       <location filename="../ui/tutorial.py" line="34" />
@@ -1311,22 +1316,22 @@ Der gespeicherte Benutzername und die zwischengespeicherten MMR-Werte werden gel
     <message>
       <location filename="../ui/tabs.py" line="589" />
       <source>Sidebar</source>
-      <translation>Seitenleiste</translation>
+      <translation>Sidebar</translation>
     </message>
     <message>
-      <location filename="../i18n.py" line="188" />
+      <location filename="../i18n.py" line="211" />
       <source>Silver</source>
       <translation>Silber</translation>
     </message>
     <message>
-      <location filename="../i18n.py" line="207" />
+      <location filename="../i18n.py" line="230" />
       <source>Snow Day</source>
-      <translation>Schneetag</translation>
+      <translation>Schneefrei</translation>
     </message>
     <message>
       <location filename="../ui/tabs.py" line="972" />
       <source>Start Free Play automatically</source>
-      <translation>Freies Training automatisch starten</translation>
+      <translation>Freies Spiel automatisch starten</translation>
     </message>
     <message>
       <location filename="../ui/main_window.py" line="149" />
@@ -1334,7 +1339,7 @@ Der gespeicherte Benutzername und die zwischengespeicherten MMR-Werte werden gel
       <translation>Statistik</translation>
     </message>
     <message>
-      <location filename="../ui/main_window.py" line="1308" />
+      <location filename="../ui/main_window.py" line="1309" />
       <source>StatsAPI configured automatically</source>
       <translation>StatsAPI automatisch konfiguriert</translation>
     </message>
@@ -1354,7 +1359,7 @@ Der gespeicherte Benutzername und die zwischengespeicherten MMR-Werte werden gel
       <translation>Steam-ID (64 Bit):</translation>
     </message>
     <message>
-      <location filename="../ui/main_window.py" line="1228" />
+      <location filename="../ui/main_window.py" line="1229" />
       <source>Steam libraries</source>
       <translation>Steam-Bibliotheken</translation>
     </message>
@@ -1364,14 +1369,14 @@ Der gespeicherte Benutzername und die zwischengespeicherten MMR-Werte werden gel
       <translation>Streamer-Modus</translation>
     </message>
     <message>
-      <location filename="../i18n.py" line="194" />
+      <location filename="../i18n.py" line="217" />
       <source>Supersonic Legend</source>
-      <translation>Überschalllegende</translation>
+      <translation>Überschall-Legende</translation>
     </message>
     <message>
       <location filename="../ui/tabs.py" line="1579" />
       <source>Supported overlays: MMR stats, in-game MMR (TAB), controller and ball speed.</source>
-      <translation>Unterstützte Overlays: MMR-Statistik, MMR im Spiel (TAB), Controller und Balltempo.</translation>
+      <translation>Unterstützte Overlays: MMR-Statistik, MMR im Spiel (TAB), Controller und Ballgeschwindigkeit.</translation>
     </message>
     <message>
       <location filename="../ui/tabs.py" line="1536" />
@@ -1384,12 +1389,8 @@ Der gespeicherte Benutzername und die zwischengespeicherten MMR-Werte werden gel
       <translation>Wechsle die OBS-Szene beim Übergang zwischen Lobby und Match und sende jedes Matchergebnis über einen Discord-Webhook.</translation>
     </message>
     <message>
-      <location filename="../ui/titlebar.py" line="211" />
-      <source>System</source>
-      <translation>System</translation>
-    </message>
-    <message>
-      <location filename="../ui/titlebar.py" line="198" />
+      <location filename="../ui/titlebar.py" line="202" />
+      <location filename="../ui/titlebar.py" line="218" />
       <source>System default</source>
       <translation>Systemsprache</translation>
     </message>
@@ -1407,7 +1408,7 @@ Der gespeicherte Benutzername und die zwischengespeicherten MMR-Werte werden gel
     <message>
       <location filename="../ui/tabs.py" line="582" />
       <source>Tactical HUD</source>
-      <translation>Taktisches HUD</translation>
+      <translation>Tactical HUD</translation>
     </message>
     <message>
       <location filename="../ui/tabs.py" line="987" />
@@ -1415,7 +1416,7 @@ Der gespeicherte Benutzername und die zwischengespeicherten MMR-Werte werden gel
       <translation>Text:</translation>
     </message>
     <message>
-      <location filename="../ui/main_window.py" line="1309" />
+      <location filename="../ui/main_window.py" line="1310" />
       <source>The Rocket League StatsAPI has been configured.
 
 Restart Rocket League to apply the changes.</source>
@@ -1426,12 +1427,12 @@ Starte Rocket League neu, um die Änderungen zu übernehmen.</translation>
     <message>
       <location filename="../ui/tutorial.py" line="54" />
       <source>The dot is red or says Disconnected</source>
-      <translation>Der Punkt ist rot oder zeigt „Getrennt“</translation>
+      <translation>Die Anzeige ist rot oder zeigt „Nicht verbunden“</translation>
     </message>
     <message>
       <location filename="../services/mmr.py" line="428" />
       <source>The profile contains no ranked playlists.</source>
-      <translation>Das Profil enthält keine Ranglisten-Spiellisten.</translation>
+      <translation>Das Profil enthält keine Ranglisten-Playlists.</translation>
     </message>
     <message>
       <location filename="../ui/tutorial.py" line="63" />
@@ -1439,7 +1440,7 @@ Starte Rocket League neu, um die Änderungen zu übernehmen.</translation>
       <translation>Das Profil ist privat oder auf tracker.gg nicht verfügbar. BakkyTrack fragt dann seinen eigenen Server ab, der nur die aktuelle MMR liefert.</translation>
     </message>
     <message>
-      <location filename="../ui/main_window.py" line="580" />
+      <location filename="../ui/main_window.py" line="583" />
       <source>Theme</source>
       <translation>Design</translation>
     </message>
@@ -1449,7 +1450,7 @@ Starte Rocket League neu, um die Änderungen zu übernehmen.</translation>
       <translation>Design:</translation>
     </message>
     <message>
-      <location filename="../ui/main_window.py" line="583" />
+      <location filename="../ui/main_window.py" line="586" />
       <source>This change takes effect the next time BakkyTrack starts.
 Restart BakkyTrack now?</source>
       <translation>Die Änderung wird beim nächsten Start wirksam.
@@ -1458,12 +1459,12 @@ BakkyTrack jetzt neu starten?</translation>
     <message>
       <location filename="../ui/tutorial.py" line="147" />
       <source>Track MMR, sessions and opponents in Rocket League.</source>
-      <translation>Verfolge MMR, Sitzungen und Gegner in Rocket League.</translation>
+      <translation>Verfolge MMR, Sessions und Gegner in Rocket League.</translation>
     </message>
     <message>
       <location filename="../ui/tutorial.py" line="59" />
       <source>Try Free Play, where account detection is most reliable. If it fails, enter your username in Settings. For Steam, enter your 64-bit Steam ID.</source>
-      <translation>Probiere freies Training. Dort ist die Kontoerkennung am zuverlässigsten. Falls sie fehlschlägt, gib deinen Benutzernamen in den Einstellungen ein. Verwende für Steam deine 64-Bit-Steam-ID.</translation>
+      <translation>Versuche es im Freien Spiel. Dort funktioniert die Kontoerkennung am zuverlässigsten. Falls sie fehlschlägt, gib deinen Benutzernamen in den Einstellungen ein. Auf Steam brauchst du deine 64-Bit-Steam-ID.</translation>
     </message>
     <message>
       <location filename="../ui/tabs.py" line="1527" />
@@ -1476,22 +1477,23 @@ BakkyTrack jetzt neu starten?</translation>
       <translation>Nicht verfügbar</translation>
     </message>
     <message>
-      <location filename="../i18n.py" line="186" />
+      <location filename="../i18n.py" line="209" />
       <source>Unranked</source>
       <translation>Ohne Rang</translation>
     </message>
     <message>
-      <location filename="../ui/main_window.py" line="1041" />
+      <location filename="../ui/main_window.py" line="1044" />
       <source>Update</source>
       <translation>Update</translation>
     </message>
     <message>
-      <location filename="../ui/main_window.py" line="1030" />
+      <location filename="../services/updater.py" line="53" />
+      <location filename="../ui/main_window.py" line="1033" />
       <source>Update available</source>
       <translation>Update verfügbar</translation>
     </message>
     <message>
-      <location filename="../ui/main_window.py" line="1059" />
+      <location filename="../ui/main_window.py" line="1062" />
       <source>Update failed</source>
       <translation>Update fehlgeschlagen</translation>
     </message>
@@ -1502,7 +1504,7 @@ BakkyTrack jetzt neu starten?</translation>
       <translation>Benutzername:</translation>
     </message>
     <message>
-      <location filename="../i18n.py" line="227" />
+      <location filename="../i18n.py" line="250" />
       <location filename="../utils.py" line="402" />
       <source>VICTORY</source>
       <translation>SIEG</translation>
@@ -1537,13 +1539,13 @@ BakkyTrack jetzt neu starten?</translation>
       <translation>S</translation>
     </message>
     <message>
-      <location filename="../i18n.py" line="229" />
+      <location filename="../i18n.py" line="252" />
       <location filename="../utils.py" line="424" />
       <source>WELL PLAYED!</source>
       <translation>GUT GESPIELT!</translation>
     </message>
     <message>
-      <location filename="../i18n.py" line="224" />
+      <location filename="../i18n.py" line="247" />
       <location filename="../overlay_widgets.py" line="270" />
       <location filename="../overlays/banner.py" line="145" />
       <location filename="../overlays/scoreboard.py" line="86" />
@@ -1556,17 +1558,17 @@ BakkyTrack jetzt neu starten?</translation>
       <translation>SIEG-/NIEDERLAGEN-OVERLAY</translation>
     </message>
     <message>
-      <location filename="../i18n.py" line="236" />
+      <location filename="../i18n.py" line="259" />
       <location filename="../overlays/badge_hud2.py" line="149" />
       <location filename="../overlays/prestige .py" line="375" />
       <location filename="../ui/tabs.py" line="150" />
       <source>WIN RATE</source>
-      <translation>SIEGQUOTE</translation>
+      <translation>SIEGESQUOTE</translation>
     </message>
     <message>
       <location filename="../overlay_widgets.py" line="1219" />
       <source>WIN RATE: {percent}</source>
-      <translation>SIEGQUOTE: {percent}</translation>
+      <translation>SIEGESQUOTE: {percent}</translation>
     </message>
     <message>
       <location filename="../overlays/prestige .py" line="495" />
@@ -1574,7 +1576,7 @@ BakkyTrack jetzt neu starten?</translation>
       <translation>SIEGESSERIE: {count}</translation>
     </message>
     <message>
-      <location filename="../i18n.py" line="234" />
+      <location filename="../i18n.py" line="257" />
       <location filename="../overlay_widgets.py" line="123" />
       <location filename="../overlay_widgets.py" line="431" />
       <location filename="../overlay_widgets.py" line="682" />
@@ -1641,7 +1643,7 @@ BakkyTrack jetzt neu starten?</translation>
       <translation>Siege, Niederlagen, Serie und MMR werden nach jedem Match aktualisiert. Korrigiere ein Ergebnis bei Bedarf mit + oder −.</translation>
     </message>
     <message>
-      <location filename="../ui/main_window.py" line="1301" />
+      <location filename="../ui/main_window.py" line="1302" />
       <source>[API] Could not check for the running game: {error}</source>
       <translation>[API] Laufendes Spiel konnte nicht geprüft werden: {error}</translation>
     </message>
@@ -1651,77 +1653,77 @@ BakkyTrack jetzt neu starten?</translation>
       <translation>[API] Erkennung fehlgeschlagen: {error}</translation>
     </message>
     <message>
-      <location filename="../ui/main_window.py" line="1239" />
+      <location filename="../ui/main_window.py" line="1240" />
       <source>[API] Detection via {method} failed: {error}</source>
       <translation>[API] Erkennung über {method} fehlgeschlagen: {error}</translation>
     </message>
     <message>
-      <location filename="../ui/main_window.py" line="1242" />
+      <location filename="../ui/main_window.py" line="1243" />
       <source>[API] Found Rocket League via {method}.</source>
       <translation>[API] Rocket League über {method} gefunden.</translation>
     </message>
     <message>
-      <location filename="../ui/main_window.py" line="1258" />
+      <location filename="../ui/main_window.py" line="1259" />
       <source>[API] Rocket League config folder unavailable. Set the port manually in Statistics.</source>
       <translation>[API] Rocket-League-Konfigurationsordner nicht gefunden. Stelle den Port unter Statistik manuell ein.</translation>
     </message>
     <message>
-      <location filename="../ui/main_window.py" line="1298" />
+      <location filename="../ui/main_window.py" line="1299" />
       <source>[API] StatsAPI reconfigured. Restart the running game to apply the change.</source>
       <translation>[API] StatsAPI neu konfiguriert. Starte das laufende Spiel neu, um die Änderung zu übernehmen.</translation>
     </message>
     <message>
-      <location filename="../ui/main_window.py" line="1224" />
+      <location filename="../ui/main_window.py" line="1225" />
       <source>[API] Using the manually selected Rocket League folder.</source>
       <translation>[API] Verwende den manuell ausgewählten Rocket-League-Ordner.</translation>
     </message>
     <message>
-      <location filename="../ui/main_window.py" line="528" />
+      <location filename="../ui/main_window.py" line="529" />
       <source>[Auto] Auto-GG → '{text}'</source>
       <translation>[Auto] Auto-GG → „{text}“</translation>
     </message>
     <message>
-      <location filename="../ui/main_window.py" line="513" />
+      <location filename="../ui/main_window.py" line="514" />
       <source>[Auto] Could not press the key: {error}</source>
       <translation>[Auto] Tastendruck fehlgeschlagen: {error}</translation>
     </message>
     <message>
-      <location filename="../ui/main_window.py" line="522" />
+      <location filename="../ui/main_window.py" line="523" />
       <source>[Auto] Free Play → {key}</source>
-      <translation>[Auto] Freies Training → {key}</translation>
+      <translation>[Auto] Freies Spiel → {key}</translation>
     </message>
     <message>
-      <location filename="../ui/main_window.py" line="540" />
+      <location filename="../ui/main_window.py" line="541" />
       <source>[Auto] Macro failed: {error}</source>
       <translation>[Auto] Makro fehlgeschlagen: {error}</translation>
     </message>
     <message>
-      <location filename="../ui/main_window.py" line="509" />
+      <location filename="../ui/main_window.py" line="510" />
       <source>[Auto] Mouse button: {button}</source>
       <translation>[Auto] Maustaste: {button}</translation>
     </message>
     <message>
-      <location filename="../ui/main_window.py" line="517" />
+      <location filename="../ui/main_window.py" line="518" />
       <source>[Auto] Queue → {key}</source>
       <translation>[Auto] Matchsuche → {key}</translation>
     </message>
     <message>
-      <location filename="../utils.py" line="551" />
+      <location filename="../utils.py" line="549" />
       <source>[Bot auth] Connected as {name}</source>
       <translation>[Bot-Anmeldung] Angemeldet als {name}</translation>
     </message>
     <message>
-      <location filename="../utils.py" line="555" />
+      <location filename="../utils.py" line="553" />
       <source>[Bot auth] Error: {error}</source>
       <translation>[Bot-Anmeldung] Fehler: {error}</translation>
     </message>
     <message>
-      <location filename="../utils.py" line="533" />
+      <location filename="../utils.py" line="531" />
       <source>[Bot auth] No code received.</source>
       <translation>[Bot-Anmeldung] Kein Code empfangen.</translation>
     </message>
     <message>
-      <location filename="../ui/main_window.py" line="800" />
+      <location filename="../ui/main_window.py" line="803" />
       <source>[Developer detected in the match] {name}</source>
       <translation>[Entwickler im Match erkannt] {name}</translation>
     </message>
@@ -1741,12 +1743,12 @@ BakkyTrack jetzt neu starten?</translation>
       <translation>[Ersatzserver] Nicht verfügbar: {error}</translation>
     </message>
     <message>
-      <location filename="../ui/main_window.py" line="737" />
+      <location filename="../ui/main_window.py" line="740" />
       <source>[History] Could not save the match: {error}</source>
       <translation>[Verlauf] Match konnte nicht gespeichert werden: {error}</translation>
     </message>
     <message>
-      <location filename="../ui/main_window.py" line="744" />
+      <location filename="../ui/main_window.py" line="747" />
       <source>[History] MMR unavailable: {error}</source>
       <translation>[Verlauf] MMR nicht verfügbar: {error}</translation>
     </message>
@@ -1781,7 +1783,7 @@ BakkyTrack jetzt neu starten?</translation>
       <translation>[MMR] ID im Spiel erkannt: {id}</translation>
     </message>
     <message>
-      <location filename="../ui/main_window.py" line="626" />
+      <location filename="../ui/main_window.py" line="629" />
       <source>[MMR] In-game cache cleared for the new match.</source>
       <translation>[MMR] Spielcache für das neue Match geleert.</translation>
     </message>
@@ -1816,12 +1818,12 @@ BakkyTrack jetzt neu starten?</translation>
       <translation>[MMR] Abfrage für {name} ({platform}), Versuch {attempt}/{limit} …</translation>
     </message>
     <message>
-      <location filename="../ui/main_window.py" line="446" />
+      <location filename="../ui/main_window.py" line="447" />
       <source>[OBS] Capture mode disabled.</source>
       <translation>[OBS] Aufnahmemodus deaktiviert.</translation>
     </message>
     <message>
-      <location filename="../ui/main_window.py" line="445" />
+      <location filename="../ui/main_window.py" line="446" />
       <source>[OBS] Capture mode enabled. Overlays appear in Window Capture.</source>
       <translation>[OBS] Aufnahmemodus aktiv. Die Overlays erscheinen unter Fensteraufnahme.</translation>
     </message>
@@ -1851,22 +1853,22 @@ BakkyTrack jetzt neu starten?</translation>
       <translation>[OBS] WebSocket verbunden.</translation>
     </message>
     <message>
-      <location filename="../ui/main_window.py" line="433" />
+      <location filename="../ui/main_window.py" line="434" />
       <source>[Overlay] Could not update window flags: {error}</source>
       <translation>[Overlay] Fensteroptionen konnten nicht aktualisiert werden: {error}</translation>
     </message>
     <message>
-      <location filename="../ui/main_window.py" line="458" />
+      <location filename="../ui/main_window.py" line="459" />
       <source>[Overlay] Overlays can appear behind other windows.</source>
       <translation>[Overlay] Andere Fenster können die Overlays verdecken.</translation>
     </message>
     <message>
-      <location filename="../ui/main_window.py" line="457" />
+      <location filename="../ui/main_window.py" line="458" />
       <source>[Overlay] Overlays pinned above other windows.</source>
       <translation>[Overlay] Overlays im Vordergrund angeheftet.</translation>
     </message>
     <message>
-      <location filename="../ui/main_window.py" line="783" />
+      <location filename="../ui/main_window.py" line="786" />
       <source>[Player history] {error}</source>
       <translation>[Spielerverlauf] {error}</translation>
     </message>
@@ -1960,12 +1962,12 @@ BakkyTrack jetzt neu starten?</translation>
       <translation>[Streamer] Installiere pycaw, um den Spielton zu steuern.</translation>
     </message>
     <message>
-      <location filename="../ui/main_window.py" line="644" />
+      <location filename="../ui/main_window.py" line="647" />
       <source>[Streamer] Mode disabled. Audio restored.</source>
       <translation>[Streamer] Modus deaktiviert. Ton wiederhergestellt.</translation>
     </message>
     <message>
-      <location filename="../ui/main_window.py" line="641" />
+      <location filename="../ui/main_window.py" line="644" />
       <source>[Streamer] Mode enabled. Black bar and audio muting active.</source>
       <translation>[Streamer] Modus aktiviert. Schwarze Leiste und Stummschaltung aktiv.</translation>
     </message>
@@ -1988,7 +1990,7 @@ BakkyTrack jetzt neu starten?</translation>
       <translation>[Streamer] Rocket League wurde in den Audiositzungen nicht gefunden.</translation>
     </message>
     <message>
-      <location filename="../ui/main_window.py" line="605" />
+      <location filename="../ui/main_window.py" line="608" />
       <source>[UI] Could not restart: {error}</source>
       <translation>[UI] Neustart fehlgeschlagen: {error}</translation>
     </message>
@@ -2055,7 +2057,7 @@ BakkyTrack jetzt neu starten?</translation>
     <message>
       <location filename="../ui/tabs.py" line="806" />
       <source>in km/h on your screen during play.</source>
-      <translation>beim Spielen in km/h an.</translation>
+      <translation>Im Spiel in km/h auf dem Bildschirm.</translation>
     </message>
     <message>
       <location filename="../overlays/Aurora .py" line="410" />
@@ -2073,12 +2075,12 @@ BakkyTrack jetzt neu starten?</translation>
       <translation>ton.wav</translation>
     </message>
     <message>
-      <location filename="../ui/main_window.py" line="1231" />
+      <location filename="../ui/main_window.py" line="1232" />
       <source>the drive scan</source>
       <translation>die Laufwerkssuche</translation>
     </message>
     <message>
-      <location filename="../ui/main_window.py" line="1230" />
+      <location filename="../ui/main_window.py" line="1231" />
       <source>the running game</source>
       <translation>das laufende Spiel</translation>
     </message>
@@ -2144,18 +2146,18 @@ Rechtsklick kopiert die ID</translation>
       <translation>{name}: Onlinestatus unbekannt</translation>
     </message>
     <message>
-      <location filename="../i18n.py" line="181" />
+      <location filename="../i18n.py" line="204" />
       <source>{tier} {level}</source>
       <translation>{tier} {level}</translation>
     </message>
     <message>
-      <location filename="../i18n.py" line="149" />
+      <location filename="../i18n.py" line="172" />
       <source>{value}%</source>
       <translation>{value} %</translation>
     </message>
     <message>
-      <location filename="../i18n.py" line="153" />
-      <location filename="../i18n.py" line="241" />
+      <location filename="../i18n.py" line="176" />
+      <location filename="../i18n.py" line="264" />
       <source>{wins}W {losses}L</source>
       <translation>{wins}S {losses}N</translation>
     </message>
@@ -2250,13 +2252,13 @@ Rechtsklick kopiert die ID</translation>
       <location filename="../ui/tabs.py" line="1189" />
       <location filename="../ui/tabs.py" line="1213" />
       <source>⚽  DISABLE BALL SPEED OVERLAY</source>
-      <translation>⚽  BALLTEMPO-OVERLAY DEAKTIVIEREN</translation>
+      <translation>⚽  BALLGESCHWINDIGKEITS-OVERLAY AUS</translation>
     </message>
     <message>
       <location filename="../ui/tabs.py" line="845" />
       <location filename="../ui/tabs.py" line="1220" />
       <source>⚽  ENABLE BALL SPEED OVERLAY</source>
-      <translation>⚽  BALLTEMPO-OVERLAY AKTIVIEREN</translation>
+      <translation>⚽  BALLGESCHWINDIGKEITS-OVERLAY AN</translation>
     </message>
     <message>
       <location filename="../ui/tabs.py" line="1735" />
@@ -2351,7 +2353,7 @@ Rechtsklick kopiert die ID</translation>
     <message>
       <location filename="../ui/dialogs.py" line="101" />
       <source>🎯  Capture</source>
-      <translation>🎯  Erfassen</translation>
+      <translation>🎯  Festlegen</translation>
     </message>
     <message>
       <location filename="../ui/tabs.py" line="1314" />

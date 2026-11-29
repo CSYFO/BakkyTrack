@@ -179,12 +179,12 @@ class _CompactCard(_GlassCard):
 
 class _BannerCard(QWidget):
     """Overlay Resigned Banner:
-    - verte/rouge winrate bar at the top (dynamic)
+    - Dynamic green and red win rate bar at the top.
     - 4 colonnes : MMR, WIN, LOSS, STREAK
     - low-right corner cut RL style
     """
     CORNER = 22   # angle cutting size
-    BAR_H  = 6    # hauteur de la barre winrate
+    BAR_H  = 6    # win rate bar height
 
     def __init__(self):
         super().__init__()
@@ -293,7 +293,7 @@ class _BannerCard(QWidget):
         p.setBrush(QBrush(QColor("#252525")))
         p.drawPolygon(body)
 
-        # ── Bordure subtile ───────────────────────────────────────────────
+        # ── Subtle border ───────────────────────────────────────────────
         pen = QPen(QColor("#383838"))
         pen.setWidth(1)
         p.setPen(pen)
@@ -477,7 +477,7 @@ class _BannerClassicCard(_GlassCard):
 
 
 class _PillCard(QWidget):
-    """Overlay pill ultra-compact : barre horizontale fine 340×36.
+    """Ultra-compact Pill overlay with a thin 340×36 horizontal bar.
     Ideal for a clean stream — almost invisible, always legible."""
 
     def __init__(self):
@@ -553,7 +553,7 @@ class _PillCard(QWidget):
             p.setBrush(QBrush(g2))
             p.drawRoundedRect(QRectF(win_w, h - 3, w - win_w, 3), 2, 2)
 
-        # Contour subtil
+        # Subtle outline
         pen = QPen(QColor(60, 70, 100, 120))
         pen.setWidth(1)
         p.setPen(pen)
@@ -703,7 +703,7 @@ class _NeonCard(QWidget):
         p.setBrush(QBrush(halo))
         p.drawRect(0, 0, w, h)
 
-        # Bordure neon cyan
+        # Cyan neon border
         pen = QPen(QColor(0, 207, 255, 80))
         pen.setWidth(1)
         p.setPen(pen)
@@ -814,7 +814,7 @@ class _SidebarCard(QWidget):
         hdr_lay.addWidget(title)
         root.addWidget(hdr)
 
-        # ── Barre winrate ─────────────────────────────────────────────────
+        # ── Win rate bar ─────────────────────────────────────────────────
         self._wr_bar = QWidget()
         self._wr_bar.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
         self._wr_bar.setFixedHeight(4)
@@ -925,7 +925,7 @@ class _GaugeCard(QWidget):
     """Overlay arc de cercle — winrate en gauge, MMR au centre. 200×200."""
 
     ARC_WIDTH = 14
-    ARC_R     = 72    # rayon de l'arc
+    ARC_R     = 72    # arc radius
 
     def __init__(self):
         super().__init__()
@@ -1021,7 +1021,7 @@ class _GaugeCard(QWidget):
             start_angle = (225 - win_span) * 16
             p.drawArc(rect, start_angle, -loss_span * 16)
 
-        # Bordure externe douce
+        # Soft outer border
         pen_border = QPen(QColor(40, 50, 80, 100))
         pen_border.setWidth(1)
         p.setPen(pen_border)
@@ -1237,7 +1237,7 @@ class _GlassmorphCard(QWidget):
         root.setContentsMargins(20, 14, 20, 14)
         root.setSpacing(8)
 
-        # Titre
+        # Title
         title = bind_text(QLabel(), message('ROCKET LEAGUE STATS'))
         title.setAlignment(Qt.AlignmentFlag.AlignCenter)
         title.setStyleSheet(
@@ -1297,7 +1297,7 @@ class _GlassmorphCard(QWidget):
         p.setBrush(QBrush(shine))
         p.drawRoundedRect(0, 0, w, h // 2, 16, 16)
 
-        # Bordure lumineuse
+        # Glowing border
         pen = QPen(QColor(255, 255, 255, 60))
         pen.setWidth(1)
         p.setPen(pen)
@@ -1364,7 +1364,7 @@ class _ScoreboardCard(QWidget):
         root.setContentsMargins(0, 0, 0, 0)
         root.setSpacing(0)
 
-        # ── Barre top : Wins vs Losses ──────────────────────────────────────
+        # ── Top bar: wins versus losses ──────────────────────────────────────
         top = QWidget()
         top.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
         top.setFixedHeight(32)
@@ -1373,7 +1373,7 @@ class _ScoreboardCard(QWidget):
         top_lay.setContentsMargins(0, 0, 0, 0)
         top_lay.setSpacing(0)
 
-        # Bloc BLUE (wins)
+        # Blue block (wins)
         blue_w = QWidget()
         blue_w.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
         bl = QHBoxLayout(blue_w); bl.setContentsMargins(14, 4, 8, 4)
@@ -1390,7 +1390,7 @@ class _ScoreboardCard(QWidget):
         vs.setFixedWidth(36)
         vs.setStyleSheet("color:rgba(200,210,230,0.4);font-size:9px;font-weight:700;letter-spacing:2px;background:transparent;")
 
-        # Bloc ORANGE (losses)
+        # Orange block (losses)
         org_w = QWidget()
         org_w.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
         ol = QHBoxLayout(org_w); ol.setContentsMargins(8, 4, 14, 4)
@@ -1471,7 +1471,7 @@ class _ScoreboardCard(QWidget):
         p.setBrush(QBrush(QColor(10, 12, 20, 60)))
         p.drawRoundedRect(QRectF(0, 33, w, h - 33), 0, 0)
 
-        # Bordure
+        # Border
         pen = QPen(QColor(60, 70, 100, 120))
         pen.setWidth(1)
         p.setPen(pen)
@@ -1590,14 +1590,14 @@ class _HUDCard(QWidget):
         p.setBrush(QBrush(QColor(4, 16, 8, 220)))
         p.drawPolygon(body)
 
-        # Lignes de scan horizontales (effet CRT)
+        # Horizontal scanlines for the CRT effect
         p.setOpacity(0.04)
         p.setBrush(QBrush(QColor("#00e650")))
         for y in range(0, h, 4):
             p.drawRect(QRectF(0, y, w, 1))
         p.setOpacity(1.0)
 
-        # Bordure verte militaire
+        # Military-style green border
         pen = QPen(QColor(0, 200, 60, 160))
         pen.setWidth(1)
         p.setPen(pen)
@@ -1847,7 +1847,7 @@ class _DragLayer(QWidget):
 
 def _load_overlay_plugins(instantiate=True) -> dict:
     """Dynamically loads all plugins from the overlays/. folder.
-    Retourne {name: {"widget": QWidget | None, "size": (w, h)}}.
+    Returns {name: {"widget": QWidget | None, "size": (w, h)}}.
     The settings pane reads only metadata, without
     creating a second copy of each overlay widget.
     """
@@ -1874,7 +1874,7 @@ def _load_overlay_plugins(instantiate=True) -> dict:
                     "size": preset_size,
                 }
         except Exception as e:
-            print(f"[Overlay] Erreur chargement {path}: {e}")
+            print(f"[Overlay] Could not load {path}: {e}")
     return plugins
 
 

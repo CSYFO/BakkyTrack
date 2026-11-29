@@ -170,7 +170,7 @@ class _NeonCard(QWidget):
         p.setBrush(QBrush(halo))
         p.drawRect(0, 0, w, h)
 
-        # Bordure neon cyan
+        # Cyan neon border
         pen = QPen(QColor(0, 207, 255, 80))
         pen.setWidth(1)
         p.setPen(pen)

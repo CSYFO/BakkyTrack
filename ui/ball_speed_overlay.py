@@ -13,7 +13,7 @@ from i18n import number, refresh_on_language_change
 
 # ── Constantes visuelles ─────────────────────────────────────────────────
 _COL_MAIN   = QColor(255, 255, 255)      # pure white
-_COL_SHADOW = QColor(0, 0, 0, 200)       # ombre noire semi-opaque
+_COL_SHADOW = QColor(0, 0, 0, 200)       # semi-opaque black shadow
 _SHADOW_OFF = 2                          # shadow offset in px
 _PAD_H      = 10                         # horizontal margin
 _PAD_V      = 4                          # vertical margin
@@ -112,7 +112,7 @@ class BallSpeedOverlay(QWidget):
         self._decimals = decimals
         self._refresh_speed()
 
-    # ── Rendu ─────────────────────────────────────────────────────────────
+    # ── Rendering ─────────────────────────────────────────────────────────────
     def paintEvent(self, _):
         if self._cached_pixmap is None:
             self._update_pixmap_cache()

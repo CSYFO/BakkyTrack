@@ -56,7 +56,7 @@ class Sidebar(QWidget):
         super().__init__(parent)
         self.setFixedWidth(SIDEBAR_WIDTH)
         # Identifier: a rule without a selector placed on a
-        # widget parent cascade sur ses enfants et rendrait la barre
+        # parent widget cascades to its children and makes the bar
         # transparent (we would see the bottom of the window through).
         self.setObjectName("Sidebar")
         self.setStyleSheet(f"#Sidebar {{ background:{C_BG2}; }}")

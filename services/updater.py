@@ -50,7 +50,7 @@ class UpdaterService:
                 
                 if setup_asset:
                     download_url = setup_asset.get("browser_download_url")
-                    notes = data.get("body", "Nouvelle version disponible !")
+                    notes = data.get("body", tr("Update available"))
                     self.signals.log_event.emit(tr('[Updater] Found version {version}.', version=latest_tag))
                     self.signals.update_available.emit(latest_tag, notes, download_url)
                 else:
@@ -126,7 +126,7 @@ class UpdaterService:
             self.signals.log_event.emit(tr('[Updater] Starting the installer: {path}', path=new_exe_path))
             
             # --- FIX PYINSTALLER ---
-            # Supprimer les variables d'environnement PyInstaller (_MEIPASS, _MEIPASS2)
+            # Remove PyInstaller environment variables (_MEIPASS, _MEIPASS2).
             # Otherwise, the setup inherits these variables and transmits them to the new BakkyTrack.exe,
             # which will plant by searching for python311.dll in the old temp folder deleted.
             env = os.environ.copy()

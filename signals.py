@@ -1,7 +1,7 @@
 from PyQt6.QtCore import QObject, pyqtSignal
 
 class AppSignals(QObject):
-    """Signaux globaux de l'application."""
+    """Application-wide signals."""
     log_event = pyqtSignal(str)
     status_changed = pyqtSignal(str, str)  # (type, message)
     mmr_updated = pyqtSignal()
@@ -22,8 +22,8 @@ class AppSignals(QObject):
     overlay_hold_changed = pyqtSignal(bool)
     api_restart_required = pyqtSignal()
     
-    # Signaux Updater
+    # Updater signals
     update_available = pyqtSignal(str, str, str)  # (version, release_notes, download_url)
     update_download_progress = pyqtSignal(int)    # pourcentage (0-100)
-    update_downloaded = pyqtSignal(str)           # (chemin_fichier_telecharge)
+    update_downloaded = pyqtSignal(str)           # (downloaded file path)
     update_error = pyqtSignal(str)                # (message_erreur)

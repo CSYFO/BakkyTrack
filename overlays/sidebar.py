@@ -124,7 +124,7 @@ class _SidebarCard(QWidget):
         hdr_lay.addWidget(title)
         root.addWidget(hdr)
 
-        # ── Barre winrate ──────────────────────────────────────────────────
+        # ── Win rate bar ──────────────────────────────────────────────────
         self._wr_bar = QWidget()
         self._wr_bar.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
         self._wr_bar.setFixedHeight(4)
@@ -160,7 +160,7 @@ class _SidebarCard(QWidget):
             p.setBrush(QBrush(c))
             p.drawRect(QRectF(0, y_start + i * (block_h + 1), w, block_h))
 
-        # Barre winrate
+        # Win rate bar
         bar_y = 26
         win_w = max(0, min(w, int(w * self._winrate)))
         if win_w > 0:

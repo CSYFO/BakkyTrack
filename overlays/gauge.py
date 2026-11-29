@@ -58,7 +58,7 @@ class _GaugeCard(QWidget):
     """Overlay arc de cercle — winrate en gauge, MMR au centre. 200×200."""
 
     ARC_WIDTH = 14
-    ARC_R     = 72    # rayon de l'arc
+    ARC_R     = 72    # arc radius
 
     def __init__(self):
         super().__init__()
@@ -162,7 +162,7 @@ class _GaugeCard(QWidget):
             start_angle = (225 - win_span) * 16
             p.drawArc(rect, start_angle, -loss_span * 16)
 
-        # Bordure externe douce
+        # Soft outer border
         pen_border = QPen(QColor(40, 50, 80, 100))
         pen_border.setWidth(1)
         p.setPen(pen_border)

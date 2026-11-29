@@ -12,7 +12,7 @@ Layout :
   ├─────────┬────────┬──────────┤
   Promotional │ 14 W │ 8 L │ +3 STK │ ← Colourful badges
   ├─────────────────────────────┤
-  │ WR ████████░░░░░░  63 %     │  ← barre winrate
+  │ WR ████████░░░░░░  63 %     │  ← win rate bar
   └─────────────────────────────┘
 """
 
@@ -165,7 +165,7 @@ class Overlay(QWidget):
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
         w, h = self.width(), self.height()
 
-        # Corps principal semi-opaque
+        # Semi-opaque main panel
         p.setPen(Qt.PenStyle.NoPen)
         p.setBrush(QBrush(QColor(10, 12, 20, 218)))
         p.drawRoundedRect(0, 0, w, h, 10, 10)
@@ -229,7 +229,7 @@ class Overlay(QWidget):
         p.setPen(Qt.PenStyle.NoPen)
         p.drawRoundedRect(QRectF(0, 0, w, 3), 2, 2)
 
-        # ── Bordure externe ────────────────────────────────────────────────
+        # ── Outer border ────────────────────────────────────────────────
         pen = QPen(QColor(50, 65, 100, 130))
         pen.setWidth(1)
         p.setPen(pen)

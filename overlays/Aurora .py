@@ -125,7 +125,7 @@ class Overlay(QWidget):
         self._winrate = target
         self.update()
 
-    # ── paintEvent principal ─────────────────────────────────
+    # ── Main paint event ─────────────────────────────────
     def paintEvent(self, event):
         p = QPainter(self)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
@@ -135,7 +135,7 @@ class Overlay(QWidget):
         d = self._d
 
         # ╔══════════════════════════════════════════════╗
-        # ║  1. PRINCIPAL FUND (polygon cut corners)   ║
+        # ║  1. MAIN BACKGROUND (polygon with cut corners)   ║
         # ╚══════════════════════════════════════════════╝
         CUT = 10
         shape = QPolygonF([
@@ -170,7 +170,7 @@ class Overlay(QWidget):
         p.drawPolygon(shape)
 
         # ╔══════════════════════════════════════════════╗
-        # ║  3. BORDURE degraded cyan → orange           ║
+        # ║  3. CYAN-TO-ORANGE GRADIENT BORDER           ║
         # ╚══════════════════════════════════════════════╝
         bord = QLinearGradient(0, 0, W, 0)
         bord.setColorAt(0.00, _hex(C_BLUE, 0))
@@ -303,7 +303,7 @@ class Overlay(QWidget):
         self._draw_divider(p, DIV1, H)
 
         # ╔══════════════════════════════════════════════╗
-        # ║  SECTION CENTRE — W/L + BARRE               ║
+        # ║  CENTER SECTION — W/L AND BAR               ║
         # ╚══════════════════════════════════════════════╝
         CX     = DIV1 + 12
         SEC2_W = 188
@@ -353,7 +353,7 @@ class Overlay(QWidget):
             tr("WR: {percent}", percent=percent(wr_pct)),
         )
 
-        # ── Barre winrate ──────────────────────────────
+        # ── Win rate bar ──────────────────────────────
         BAR_X = CX
         BAR_Y = H // 2 + 9
         BAR_H = 5
